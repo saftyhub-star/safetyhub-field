@@ -27,27 +27,30 @@ function chrome(st){
   const c=cfg(),sites=sitesOf(c);
   const badge=!st.tbm?['TBM 미작성','']:st.signed<st.ppl?[`TBM 서명 ${st.signed}/${st.ppl}`,'']:st.live?[`작업허가 진행 ${st.live}건`,'']:['오늘 점검 완료','ok'];
   $('#top').innerHTML=`<div class="top-row"><span class="date"><i class="live"></i>${topDate()}</span>${Member.get()?`<span class="who">${ic('users','s')}${esc((Member.get().name||'').split(' ')[0]||'회원')}</span>`:''}<span class="top-badge ${badge[1]}">${ic(badge[1]?'shield-check':'shield-alert','s')}${badge[0]}</span><button class="icon" data-act="settings" aria-label="설정">${ic('settings')}</button></div>
-   <div class="site-sel"><span class="sbx">${ic('building-2')}</span><select id="site-pick" aria-label="현장 선택">${sites.length?'':'<option value="" selected disabled>현장을 등록하세요</option>'}<option value="__add">+ 현장 등록 (현장명 + 업체명)</option>${sites.map(x=>`<option value="${esc(x)}" ${x===c.site?'selected':''}>${esc(x)}${(c.siteCo||{})[x]?' · '+esc(c.siteCo[x]):''}</option>`).join('')}</select>${ic('chevrons-up-down','r')}</div>`;
+   <div class="site-sel"><span class="sbx">${ic('building-2')}</span><select id="site-pick" aria-label="현장 선택">${sites.length?'':'<option value="" selected disabled>현장을 등록하세요</option>'}<option value="__add">+ 현장 등록 (현장명 · 업체명 · 작성자)</option>${sites.map(x=>`<option value="${esc(x)}" ${x===c.site?'selected':''}>${esc([x,(c.siteCo||{})[x],(c.siteBy||{})[x]].filter(Boolean).join(' · '))}</option>`).join('')}</select>${ic('chevrons-up-down','r')}</div>`;
   const cur=S.tab,nPh=S.docs.photo.items.length;
   $('#bnav').innerHTML=NAV.map(([k,i,n])=>`<button data-act="tab" data-v="${k}" class="${k===cur?'on':''}">${ic(i)}<span>${n}</span>${k==='tbm'&&!st.tbm?'<span class="dot"></span>':''}${k==='photo'&&nPh?`<span class="cnt">${nPh}</span>`:''}${k==='board'&&BD.set.length?`<span class="cnt">${BD.set.length}</span>`:''}</button>`).join('');
 }
 $('#top').addEventListener('change',e=>{if(e.target.id==='site-pick'){const v=e.target.value;if(v==='__add'){e.target.value=cfg().site;return addSite()}setSite(v)}});
 /* 현장 선택 → 현장명·업체명을 작성 중인 서식과 보드판에 자동 입력 */
-function setSite(v,co){
-  const c=cfg(),old=c.site,oldCo=c.company,siteCo=Object.assign({},c.siteCo);
+function setSite(v,co,by){
+  const c=cfg(),old=c.site,oldCo=c.company,oldBy=c.name,siteCo=Object.assign({},c.siteCo),siteBy=Object.assign({},c.siteBy);
   if(co!=null)siteCo[v]=co;const nco=siteCo[v]!=null&&siteCo[v]!==''?siteCo[v]:oldCo;
-  setCfg({site:v,sites:sitesOf(Object.assign({},c,{site:v})),siteCo,company:nco});
+  if(by!=null)siteBy[v]=by;const nby=siteBy[v]?siteBy[v]:oldBy;/* 현장별 작성자 (없으면 설정의 내 이름 유지) */
+  setCfg({site:v,sites:sitesOf(Object.assign({},c,{site:v})),siteCo,siteBy,company:nco,name:nby});
   const fill=(o,k,prev,val)=>{if(!o._id&&(!o[k]||o[k]===prev))o[k]=val};
   fill(S.docs.tbm,'site',old,v);fill(S.docs.photo,'site',old,v);fill(S.docs.permit,'company',oldCo,nco);
-  BD.cfg.fields.forEach(f=>{if(/공사명|점검명/.test(f.k)&&(!f.v||f.v===old))f.v=v;if(/업체/.test(f.k)&&(!f.v||f.v===oldCo))f.v=nco});saveBoard();saveDrafts();
-  toast(`현장: ${v}${nco?' · '+nco:''}`);render();
+  fill(S.docs.tbm,'leader',oldBy,nby);fill(S.docs.photo,'author',oldBy,nby);fill(S.docs.permit,'approver',oldBy,nby);
+  BD.cfg.fields.forEach(f=>{if(/공사명|점검명/.test(f.k)&&(!f.v||f.v===old))f.v=v;if(/업체/.test(f.k)&&(!f.v||f.v===oldCo))f.v=nco;if(/점검자|확인자/.test(f.k)&&(!f.v||f.v===oldBy))f.v=nby});saveBoard();saveDrafts();
+  toast(`현장: ${[v,nco,nby].filter(Boolean).join(' · ')}`);render();
 }
 function addSite(){
   const m=modal(`<h3>현장 등록</h3><div class="row2"><label>현장명<input id="new-site" placeholder="예: OO센터 리모델링"></label><label>업체명<input id="new-co" value="${esc(cfg().company)}" placeholder="예: (주)세이프건설"></label></div>
-   <div class="hint" style="margin-top:-4px">현장을 고르면 업체명이 작업허가·보드판 사진·출력물에 자동으로 들어갑니다.</div>
+   <label>작성자<input id="new-by" value="${esc(cfg().name)}" placeholder="예: 김안전" list="dl-roster"></label>${rosterDatalist()}
+   <div class="hint" style="margin-top:-4px">현장을 고르면 업체명·작성자가 TBM·작업허가·보드판 사진·사진대지에 자동으로 들어갑니다.</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-act="m-close">취소</button><button class="btn primary" data-x="ok">등록</button></div>`);
   setTimeout(()=>$('#new-site')?.focus(),50);
-  m.querySelector('[data-x=ok]').onclick=()=>{const v=$('#new-site').value.trim(),co=$('#new-co').value.trim();if(!v)return toast('현장명을 입력하세요');history.back();setTimeout(()=>setSite(v,co),50)};
+  m.querySelector('[data-x=ok]').onclick=()=>{const v=$('#new-site').value.trim(),co=$('#new-co').value.trim(),by=$('#new-by').value.trim();if(!v)return toast('현장명을 입력하세요');history.back();setTimeout(()=>setSite(v,co,by),50)};
 }
 
 /* ---------- 화면 그리기 ---------- */
@@ -495,7 +498,7 @@ function settings(){
      :`<b>PDF 보내기 무료 ${Member.free()}회 남음</b><p>구글 계정으로 로그인하면 계속 무료로 쓸 수 있습니다.</p><button class="btn sm dark" data-x="login">${ic('users','s')}로그인 / 가입</button>`}</div></div>
    <label>내 메일 주소 <small>'내 메일로 보내기' 받는 사람</small><input type="email" id="c-email" value="${esc(c.email)}" placeholder="example@gmail.com"></label>
    <div class="row2"><label>내 이름<input id="c-name" value="${esc(c.name)}"></label><label>회사<input id="c-company" value="${esc(c.company)}"></label></div>
-   <label>현장 목록 <small>한 줄에 '현장명 / 업체명'</small><textarea id="c-sites" rows="3" placeholder="OO센터 리모델링 / (주)세이프건설">${esc(sitesOf(c).map(x=>(c.siteCo||{})[x]?x+' / '+c.siteCo[x]:x).join('\n'))}</textarea></label>
+   <label>현장 목록 <small>한 줄에 '현장명 / 업체명 / 작성자'</small><textarea id="c-sites" rows="3" placeholder="OO센터 리모델링 / (주)세이프건설 / 김안전">${esc(sitesOf(c).map(x=>{const co=(c.siteCo||{})[x]||'',by=(c.siteBy||{})[x]||'';return by?`${x} / ${co} / ${by}`:co?`${x} / ${co}`:x}).join('\n'))}</textarea></label>
    <button class="btn sm ghost block" data-x="roster" style="margin:-2px 0 12px">${ic('users','s')}작업자 명부 관리 (${roster().length}명)</button>
    <label>업종<select id="c-ind">${INDS.map(i=>`<option ${i===c.ind?'selected':''}>${i}</option>`).join('')}</select></label>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-act="m-close">닫기</button><button class="btn primary" data-x="save">저장</button></div>
@@ -505,7 +508,9 @@ function settings(){
   m.querySelector('[data-x=logout]')?.addEventListener('click',async()=>{if(!await ask('로그아웃할까요?'))return;await Member.logout();history.back();setTimeout(render,50)});
   m.querySelector('[data-x=save]').onclick=()=>{
     const email=$('#c-email').value.trim();if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('메일 주소를 확인하세요');
-    const siteCo={},sites=lines($('#c-sites').value).map(l=>{const [n,...co]=l.split('/');const k=n.trim();if(co.length)siteCo[k]=co.join('/').trim();return k}).filter(Boolean);const site=sites.includes(c.site)?c.site:(sites[0]||'');store.set('cfg',{email,name:$('#c-name').value.trim(),company:siteCo[site]||$('#c-company').value.trim(),sites,siteCo,site,ind:$('#c-ind').value});
+    const siteCo={},siteBy={},sites=lines($('#c-sites').value).map(l=>{const ps=l.split('/').map(x=>x.trim());const k=ps[0];if(!k)return '';
+      if(ps.length>=3){siteBy[k]=ps.pop();if(!siteBy[k])delete siteBy[k]}const co=ps.slice(1).join('/').trim();if(co)siteCo[k]=co;return k}).filter(Boolean);
+    const site=sites.includes(c.site)?c.site:(sites[0]||'');store.set('cfg',{email,name:siteBy[site]||$('#c-name').value.trim(),company:siteCo[site]||$('#c-company').value.trim(),sites,siteCo,siteBy,site,ind:$('#c-ind').value});
     history.back();toast('저장했습니다');setTimeout(render,50)};
 }
 

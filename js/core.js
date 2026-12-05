@@ -16,7 +16,7 @@ const fmtShort=s=>s?s.slice(2).replace(/-/g,'.'):'';
 
 /* ---------- 설정 (localStorage) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const CFG_DEF={email:'',name:'',company:'',site:'',sites:[],siteCo:{},ind:'시설관리'};
+const CFG_DEF={email:'',name:'',company:'',site:'',sites:[],siteCo:{},siteBy:{},ind:'시설관리'};
 const setCfg=o=>store.set('cfg',Object.assign(cfg(),o));
 const cfg=()=>Object.assign({},CFG_DEF,store.get('cfg',{}));
 
