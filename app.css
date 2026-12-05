@@ -544,3 +544,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 input[type=date]::-webkit-calendar-picker-indicator{margin-left:2px;padding:0}
+/* 채용공고 */
+.card.jobs .card-h{align-items:center}
+.card.jobs h2{margin:2px 0 0;font-size:19px}
+.jrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 2px;border:0;border-top:1px solid #EEF2F6;background:none}
+.jrow:first-child{border-top:0}
+.jrow .jt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.jrow .jt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .jt small,.jrow .jm small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .jm{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;max-width:42%}
+.jrow .jm em{font-style:normal;font-weight:800;font-size:13px;color:#B45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.jempty{padding:14px 4px;color:var(--mute);font-size:13.5px;text-align:center}
+.jlist{max-height:58vh;overflow:auto}
+.jtab{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.jtab th{width:84px;text-align:left;color:var(--mute);font-weight:700;padding:7px 0;vertical-align:top}
+.jtab td{padding:7px 0;font-weight:600;word-break:break-all}
+.jtab tr+tr th,.jtab tr+tr td{border-top:1px solid #EEF2F6}
+.jbody{white-space:pre-wrap;background:#F8FAFC;border-radius:12px;padding:12px;font-size:14px;margin-bottom:8px}
+.brief-wrap{margin-top:14px}

@@ -76,7 +76,19 @@ const Member=(()=>{
     if(free()<MEMBER_CFG.FREE)return true;
     return prompt(`비회원 무료 사용(PDF 보내기 ${MEMBER_CFG.FREE}회)을 모두 쓰셨습니다. <b>로그인하면 계속 무료로</b> 쓸 수 있습니다.`);
   }
+  /* 서버(채용공고 등)에 보낼 로그인 토큰. 50분간 재사용 */
+  let tok=null,tokAt=0;
+  async function token(){
+    const m=get();if(!m)throw new Error('로그인이 필요합니다');
+    if(tok&&Date.now()-tokAt<50*6e4)return tok;
+    if(m.rt){const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${MEMBER_CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(m.rt)});
+      const j=await r.json().catch(()=>({}));if(!r.ok){store.set('member',null);throw new Error('로그인이 만료되었습니다. 다시 로그인하세요')}
+      if(j.refresh_token)store.set('member',Object.assign(m,{rt:j.refresh_token}));tok=j.id_token;tokAt=Date.now();return tok}
+    const {auth}=await webSdk();if(auth.authStateReady)await auth.authStateReady();
+    if(!auth.currentUser){store.set('member',null);throw new Error('로그인이 풀렸습니다. 다시 로그인하세요')}
+    tok=await auth.currentUser.getIdToken();tokAt=Date.now();return tok;
+  }
   function used(){if(!get())store.set('freeUsed',free()+1)}
   if(isNative)setTimeout(check,3000);
-  return {get,login,logout,prompt,gate,used,free:()=>Math.max(0,MEMBER_CFG.FREE-free())};
+  return {get,login,logout,prompt,gate,used,token,free:()=>Math.max(0,MEMBER_CFG.FREE-free())};
 })();

@@ -56,7 +56,7 @@ function addSite(){
 /* ---------- 화면 그리기 ---------- */
 async function render(){
   const st=await todayStat();chrome(st);
-  if(S.tab==='home')view.innerHTML=homeView(st);
+  if(S.tab==='home'){view.innerHTML=homeView(st);jobsRefresh()}
   else if(S.tab==='arch')view.innerHTML=archView(st.recs);
   else if(S.tab==='board'){await loadPhotos(BD.set.map(x=>x.id));view.innerHTML=boardView();drawPreview()}
   else{const d=D();await loadPhotos(photoIds(d));if(S.tab==='photo')await loadPhotoHistory();
@@ -97,13 +97,14 @@ function timeline(recs,limit){
 function homeView(st){
   const c=cfg(),pct=st.tbm&&st.ppl?Math.round(st.signed/st.ppl*100):0;
   const wait=st.recs.filter(r=>r.kind==='permit'&&r.data.date===today()&&permitWait(r.data)).length;
-  return `<div class="card brief">
+  const brief=`<div class="card brief">
     <div class="card-h"><div><span class="eyebrow">TODAY OVERVIEW</span><h2>금일 현장 안전 브리핑</h2></div><span class="pill ok dotp">서류 ${st.recs.filter(r=>r.date===today()).length}건</span></div>
     <div class="stat3">
      <button class="stat" data-act="tab" data-v="tbm"><span class="l">TBM 교육${ic('arrow-up-right','s')}</span>${st.tbm?`<span class="v mono">${pct}<small>%</small></span><span class="bar"><i style="width:${pct}%"></i></span><span class="s">${st.signed}/${st.ppl}명 서명</span>`:`<span class="v mono" style="color:var(--md)">--</span><span class="bar"><i style="width:0"></i></span><span class="s warn">미작성</span>`}</button>
      <button class="stat" data-act="tab" data-v="permit"><span class="l">작업허가${ic('arrow-up-right','s')}</span><span class="v mono">${n2(st.permits)}<small>건</small></span>${wait?`<span class="pill amber xs">결재 ${wait}건 대기</span>`:`<span class="s">${st.permits?`진행 ${st.live} · 종료 ${st.permits-st.live}`:'오늘 없음'}</span>`}</button>
      <button class="stat" data-act="tab" data-v="photo"><span class="l">사진대지${ic('arrow-up-right','s')}</span><span class="v mono">${n2(st.photos)}<small>매</small></span><span class="s">보드 자동합성</span></button>
-    </div></div>
+    </div></div>`;
+  return `${jobsCard()}
    <div class="sec-t eyebrow-t">QUICK FIELD ACTIONS <small>터치 즉시 실행</small></div>
    <button class="cta" data-act="quick-board"><span class="bx">${ic('camera','l')}</span><span><b>보드판 현장 카메라 <em>AUTO</em></b><span>현장명·공종·일시 보드 실시간 합성 촬영</span></span><span class="go">${ic('chevron-right')}</span></button>
    <div class="duo">
@@ -112,6 +113,7 @@ function homeView(st){
    </div>
    ${Member.get()?'':`<div class="notice" style="margin-top:14px"><span class="tag">비회원</span><div><b>PDF 보내기 무료 ${Member.free()}회 남음</b><p>구글 계정으로 로그인하면 계속 무료로 쓸 수 있습니다.</p><button class="btn sm dark" data-act="login">${ic('users','s')}로그인 / 가입</button></div></div>`}
    ${c.email?'':`<div class="notice" style="margin-top:14px"><span class="tag">설정</span><div><b>내 메일 주소를 등록하세요</b><p>등록하면 '내 메일로 보내기'를 누를 때 받는 사람이 자동으로 들어갑니다.</p><button class="btn sm dark" data-act="settings">${ic('mail','s')}메일 등록</button></div></div>`}
+   <div class="brief-wrap">${brief}</div>
    <div style="height:14px"></div>${timeline(st.recs,5)}`;
 }
 function archView(recs){
@@ -331,6 +333,9 @@ document.addEventListener('click',async e=>{
    case 'settings':return settings();
    case 'roster':return pickRoster(v||null);
    case 'login':await Member.prompt();return render();
+   case 'job-new':if($('.modal'))history.back();return setTimeout(jobNew,$('.modal')?80:0);
+   case 'job-all':return jobAll();
+   case 'job-open':{const id=b.dataset.id;if($('.modal')){history.back();return setTimeout(()=>jobOpen(id),80)}return jobOpen(id)}
    case 'quick-cam':{go('photo');return addItems('camera')}
    case 'quick-board':{go('board');return boardAdd('camera')}
    case 'arch':S.arch=v;return render();
