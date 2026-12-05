@@ -539,3 +539,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .pe-rat .chip.on{background:#0F172A;color:#fff;border-color:#0F172A}
 .pair .x.ed{right:auto;left:auto;right:40px}
 .pair .im>.x.ed:only-of-type{right:6px}
+/* 날짜·시간 칸이 칸 밖으로 넘치는 문제 (아이폰 사파리·안드로이드 웹뷰는 날짜 칸에 최소 너비가 있음) */
+.row2>*,.row3>*,label{min-width:0}
+input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin-left:2px;padding:0}

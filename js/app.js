@@ -203,7 +203,7 @@ function permitForm(s){
   <div class="card"><span class="lbl">위험작업 분류</span>
    <div class="kinds">${Object.keys(PERMIT_KINDS).map(x=>`<button class="kind ${x===s.kind?'on':''}" data-act="pkind" data-v="${esc(x)}">${ic(PERMIT_IC[x]||'shield-alert')}${esc(x)}</button>`).join('')}</div></div>
   <div class="card"><div class="card-h"><h3>${ic('file-text')}작업 정보</h3></div>
-   <div class="row3"><label>작업일<input type="date" data-k="date" value="${esc(s.date)}"></label><label>시작<input type="time" data-k="from" value="${esc(s.from)}"></label><label>종료<input type="time" data-k="to" value="${esc(s.to)}"></label></div>
+   <label>작업일<input type="date" data-k="date" value="${esc(s.date)}"></label><div class="row2"><label>시작<input type="time" data-k="from" value="${esc(s.from)}"></label><label>종료<input type="time" data-k="to" value="${esc(s.to)}"></label></div>
    <label>작업 장소<input data-k="place" value="${esc(s.place)}" placeholder="예: B2 기계실 배관 피트"></label>
    <label>작업 내용<textarea data-k="desc" rows="2">${esc(s.desc)}</textarea></label>
    <div class="row2"><label>작업 업체<input data-k="company" value="${esc(s.company)}"></label><label>작업책임자(신청)<input data-k="leader" list="dl-roster" value="${esc(s.leader)}"></label></div>
