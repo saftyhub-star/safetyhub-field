@@ -57,7 +57,7 @@ function jobRow(j){
 }
 /* 홈 카드: 처음엔 틀만 그리고 목록은 받아서 채움 */
 function jobsCard(){
-  return `<div class="card jobs" id="jobs-card"><div class="card-h"><div><span class="eyebrow">JOBS · 현장 채용</span><h2>채용공고</h2></div><button class="btn sm primary" data-act="job-new">${ic('plus','s')}공고 올리기</button></div>
+  return `<div class="card jobs" id="jobs-card"><div class="card-h"><div><span class="eyebrow">JOBS · 현장채용</span><h2>채 용 공 고</h2></div><button class="btn sm primary" data-act="job-new">${ic('plus','s')}공고 올리기</button></div>
    <div id="jobs-list">${jobsInner(Jobs.cached())}</div></div>`;
 }
 function jobsInner(l){
