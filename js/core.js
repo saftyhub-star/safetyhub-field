@@ -90,7 +90,15 @@ function pickFilesWeb(capture){return new Promise(res=>{const i=document.createE
 async function takePhotos(mode,{max=1600,q=.85}={}){
   let srcs=[];
   try{
-    if(isNative&&mode==='camera'){const r=await Camera.getPhoto({source:'CAMERA',resultType:'dataUrl',quality:90,width:max,correctOrientation:true,saveToGallery:true});srcs=[{src:r.dataUrl,t:Date.now()}]}
+    if(isNative&&mode==='camera'){
+      /* 카메라를 여는 동안 안드로이드가 앱을 내려도(메모리 부족) 작성 중인 내용·찍은 사진을 되살릴 수 있게 미리 저장 */
+      try{if(typeof S!=='undefined'){store.set('drafts',S.docs);store.set('pendingCam',{tab:S.tab,at:Date.now()})}}catch(_){}
+      const opt={source:'CAMERA',resultType:'dataUrl',quality:90,width:max,correctOrientation:true,saveToGallery:true};
+      let r;try{r=await Camera.getPhoto(opt)}
+      catch(e){store.set('pendingCam',null);if(/cancel/i.test(String(e&&e.message||e)))throw e;
+        /* 갤러리 저장 권한 문제 등 → 갤러리 저장 없이 한 번 더 */
+        toast('사진 저장에 문제가 있어 다시 엽니다');r=await Camera.getPhoto({...opt,saveToGallery:false})}
+      store.set('pendingCam',null);srcs=[{src:r.dataUrl,t:Date.now()}]}
     else if(isNative){const r=await Camera.pickImages({quality:90,width:max,correctOrientation:true,limit:30});
       srcs=await Promise.all(r.photos.map(async p=>{const bl=await (await fetch(p.webPath)).blob();return fileInfo(bl,false)}))}
     else srcs=await pickFilesWeb(mode==='camera');

@@ -536,4 +536,14 @@ function settings(){
 
 history.replaceState({tab:'home'},'');
 render();
+/* 카메라 중에 앱이 내려갔다가 다시 켜진 경우: 찍은 사진을 원래 화면에 넣어 줌 */
+if(isNative){const AppP=plug('App');AppP&&AppP.addListener('appRestoredResult',async ev=>{
+  const pc=store.get('pendingCam',null);store.set('pendingCam',null);
+  if(!ev||ev.pluginId!=='Camera'||!ev.success||!ev.data||!ev.data.dataUrl)return;
+  const tab=pc&&pc.tab||'photo',t=new Date(),id=await savePhoto(await processPhoto(ev.data.dataUrl,1600,.85));
+  if(tab==='tbm'||tab==='permit'){const d=S.docs[tab];d.photos=[...(d.photos||[]),id]}
+  else if(tab==='board'){BD.set.push({id,t:t.getTime(),exif:false,vals:{},pos:'',stage:BD.next.stage||''});saveBoard()}
+  else{const d=S.docs.photo;d.items.push({photo:id,t:t.getTime(),tag:d.layout==='pair'?'조치 전':'',place:'',desc:'',when:`${fmtShort(isoDate(t))} ${pad(t.getHours())}:${pad(t.getMinutes())}`})}
+  store.set('drafts',S.docs);go(tab==='photo'||tab==='board'||tab==='tbm'||tab==='permit'?tab:'photo');render();toast('찍은 사진을 넣었습니다');
+})}
 setTimeout(()=>gcPhotos().catch(()=>{}),5000);
