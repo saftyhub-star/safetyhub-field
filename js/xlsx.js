@@ -28,7 +28,7 @@ async function photoXlsx(s){
   const merge=(r1,c1,r2,c2)=>{if(r1!==r2||c1!==c2)ws.mergeCells(r1,c1,r2,c2)};
   /* 머리 */
   let r=1;
-  if(typeof formCo==='function'&&formCo()){merge(r,1,r,last);const c=ws.getCell(r,1);c.value=formCo();c.font={name:'맑은 고딕',size:13,bold:true};c.alignment={horizontal:'center',vertical:'middle'};ws.getRow(r).height=22;r++}
+  if(typeof formCo==='function'&&formCo('photo')){merge(r,1,r,last);const c=ws.getCell(r,1);c.value=formCo('photo');c.font={name:'맑은 고딕',size:13,bold:true};c.alignment={horizontal:'center',vertical:'middle'};ws.getRow(r).height=22;r++}
   merge(r,1,r,last);const t=ws.getCell(r,1);t.value=pair?'조치 전·후 사진대지':'사 진 대 지';t.font={name:'맑은 고딕',size:18,bold:true};t.alignment={horizontal:'center',vertical:'middle'};ws.getRow(r).height=34;r++;
   const items=s.items||[];
   const done=items.filter(i=>i.after&&i.after.photo).length;

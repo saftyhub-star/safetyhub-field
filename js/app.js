@@ -166,7 +166,7 @@ function tbmForm(s){
   <div class="card"><div class="card-h"><h3>${ic('calendar')}회의 정보</h3></div>
    <div class="seg">${[['day','일일 TBM'],['week','주간 회의']].map(([k,n])=>`<button class="${s.mode===k?'on':''}" data-act="tmode" data-v="${k}">${n}</button>`).join('')}</div>
    ${chips(INDS,s.ind,'tind')}
-   ${coField()}
+   ${coField('tbm')}
    ${s.mode==='week'?`<label>주차<select data-k="week">${weekOptions(s.week)}</select></label>`
      :`<div class="row2"><label>일자<input type="date" data-k="date" value="${esc(s.date)}"></label><label>시간<input type="time" data-k="time" value="${esc(s.time)}"></label></div>`}
    <label>안전 주제<select data-k="topic" data-re="topic"><option value="${CUSTOM}" ${cu?'selected':''}>직접 작성 (현장 자체 주제)</option>${opts}</select></label>
@@ -246,7 +246,7 @@ function photoForm(s){
   <div class="card"><div class="card-h"><h3>${ic('file-text')}사진대지 정보</h3></div>
    <div class="row2"><label>제목<input data-k="title" value="${esc(s.title)}" placeholder="예: 12월 1주 안전점검"></label><label>작성일<input type="date" data-k="date" value="${esc(s.date)}"></label></div>
    <div class="row2"><label>현장<input data-k="site" value="${esc(s.site)}"></label><label>작성자<input data-k="author" value="${esc(s.author)}"></label></div>
-   ${coField()}
+   ${coField('photo')}
    <label style="margin:0 0 6px">양식</label><div class="seg" style="margin:0 0 10px">${[['list','일반 사진대지'],['pair','조치 전·후']].map(([k,n])=>`<button class="${(s.layout||'list')===k?'on':''}" data-act="ph-layout" data-v="${k}">${n}</button>`).join('')}</div>
    ${s.layout==='pair'?`<div class="hint" style="margin:0">지적한 곳(조치 전)을 먼저 찍고, 조치한 뒤 각 항목의 <b>조치 후</b> 칸에서 찍으면 PDF·엑셀에 나란히 들어갑니다. 한 장에 3건.</div>`
    :`<label style="margin:0 0 6px">한 장에 사진</label><div class="seg" style="margin:0">${[2,4,6].map(n=>`<button class="${+s.per===n?'on':''}" data-act="per" data-v="${n}">${n}장</button>`).join('')}</div>`}</div>
@@ -316,7 +316,7 @@ view.addEventListener('input',e=>{
   else if(el.dataset.hzok)d.rows[+el.dataset.hzok].ok=el.checked;
   else if(el.dataset.gas){d.gas[+el.dataset.gas][el.dataset.f]=el.value;el.classList.remove('bad')}
   else if(el.dataset.item)d.items[+el.dataset.item][el.dataset.f]=el.value;
-  else if(el.dataset.co!==undefined){setFormCo(el.value);return}
+  else if(el.dataset.co){setFormCo(el.dataset.co,el.value);return}
   else if(el.dataset.extra){(d.extra=d.extra||{})[el.dataset.extra]=el.value}
   else if(el.dataset.after){const it=d.items[+el.dataset.after];if(it.after)it.after.desc=el.value}
   else if(el.dataset.chk){d.checks[el.dataset.chk]=el.checked;}
@@ -515,7 +515,6 @@ function settings(){
      :`<b>PDF 보내기 무료 ${Member.free()}회 남음</b><p>구글 계정으로 로그인하면 계속 무료로 쓸 수 있습니다.</p><button class="btn sm dark" data-x="login">${ic('users','s')}로그인 / 가입</button>`}</div></div>
    <label>내 메일 주소 <small>'내 메일로 보내기' 받는 사람</small><input type="email" id="c-email" value="${esc(c.email)}" placeholder="example@gmail.com"></label>
    <div class="row2"><label>내 이름<input id="c-name" value="${esc(c.name)}"></label><label>회사<input id="c-company" value="${esc(c.company)}"></label></div>
-   <label>서류 맨 위 회사명 <small>모든 PDF·엑셀 맨 위에 들어갑니다</small><input id="c-formco" value="${esc(formCo())}" placeholder="예: (주)한빛건설"></label>
    <label>현장 목록 <small>한 줄에 '현장명 / 업체명 / 작성자'</small><textarea id="c-sites" rows="3" placeholder="OO센터 리모델링 / (주)세이프건설 / 김안전">${esc(sitesOf(c).map(x=>{const co=(c.siteCo||{})[x]||'',by=(c.siteBy||{})[x]||'';return by?`${x} / ${co} / ${by}`:co?`${x} / ${co}`:x}).join('\n'))}</textarea></label>
    <button class="btn sm ghost block" data-x="roster" style="margin:-2px 0 12px">${ic('users','s')}작업자 명부 관리 (${roster().length}명)</button>
    <label>업종<select id="c-ind">${INDS.map(i=>`<option ${i===c.ind?'selected':''}>${i}</option>`).join('')}</select></label>
@@ -528,7 +527,7 @@ function settings(){
     const email=$('#c-email').value.trim();if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('메일 주소를 확인하세요');
     const siteCo={},siteBy={},sites=lines($('#c-sites').value).map(l=>{const ps=l.split('/').map(x=>x.trim());const k=ps[0];if(!k)return '';
       if(ps.length>=3){siteBy[k]=ps.pop();if(!siteBy[k])delete siteBy[k]}const co=ps.slice(1).join('/').trim();if(co)siteCo[k]=co;return k}).filter(Boolean);
-    const site=sites.includes(c.site)?c.site:(sites[0]||'');store.set('cfg',{email,name:siteBy[site]||$('#c-name').value.trim(),company:siteCo[site]||$('#c-company').value.trim(),sites,siteCo,siteBy,site,ind:$('#c-ind').value});setFormCo($('#c-formco').value);
+    const site=sites.includes(c.site)?c.site:(sites[0]||'');store.set('cfg',{email,name:siteBy[site]||$('#c-name').value.trim(),company:siteCo[site]||$('#c-company').value.trim(),sites,siteCo,siteBy,site,ind:$('#c-ind').value});
     history.back();toast('저장했습니다');setTimeout(render,50)};
 }
 

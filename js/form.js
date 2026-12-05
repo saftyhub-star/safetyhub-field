@@ -13,9 +13,11 @@ function permitKind(kind){
 const apprLabels=()=>{const a=formCfg().appr;return Array.isArray(a)&&a.length===3&&a.every(Boolean)?a:['신청','검토','승인']};
 const formLogo=()=>formCfg().logo||'';
 /* 서류 맨 위 회사명 (모든 서류 공통) */
-const formCo=()=>formCfg().co||'';
-const coField=()=>`<label>서류 맨 위 회사명 <small>모든 PDF·엑셀 맨 위에 들어갑니다</small><input data-co value="${esc(formCo())}" placeholder="예: (주)한빛건설"></label>`;
-const setFormCo=v=>{const c=formCfg();c.co=String(v||'').trim().slice(0,40);store.set('form',c)};
+/* 서류 맨 위 회사명: 자료(tbm·permit·photo)마다 따로. 예전 공통값(co)은 아직 안 정한 자료의 처음 값으로만 씀 */
+const CO_NAME={tbm:'TBM',permit:'작업허가',photo:'사진대지'};
+const formCo=kind=>{const c=formCfg(),by=c.coBy||{};return (kind in by?by[kind]:c.co)||''};
+const coField=kind=>`<label>${CO_NAME[kind]||''} 맨 위 회사명 <small>${kind==='photo'?'사진대지 PDF·엑셀':CO_NAME[kind]+' PDF'} 맨 위에 들어갑니다</small><input data-co="${kind}" value="${esc(formCo(kind))}" placeholder="예: (주)한빛건설"></label>`;
+const setFormCo=(kind,v)=>{const c=formCfg();c.coBy=c.coBy||{};c.coBy[kind]=String(v||'').trim().slice(0,40);store.set('form',c)};
 function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
 const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 
@@ -216,7 +218,7 @@ async function tplDelete(id){
 function tplCard(s){
   const l=tpls().filter(t=>t.kind==='permit'),cur=tplOf(s),inputs=cur?cur.fields.filter(f=>f.key==='input'):[];
   return `<div class="card"><div class="card-h"><h3>${ic('building-2')}회사명 · 서식</h3><button class="btn sm ghost" data-act="form-custom">${ic('sliders-horizontal','s')}서식 맞춤</button></div>
-   ${coField()}
+   ${coField('permit')}
    ${l.length?`<div class="tpl-pick" style="margin-top:8px"><button class="chip ${cur?'':'on'}" data-act="tpl-use" data-v="">앱 기본 서식</button>${l.map(t=>`<button class="chip ${cur&&cur.id===t.id?'on':''}" data-act="tpl-use" data-v="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>`:''}
    ${cur?`<div class="row2" style="margin-top:8px"><button class="btn sm dark" data-act="tpl-edit" data-v="${esc(cur.id)}">${ic('pencil','s')}칸 위치 고치기</button><button class="btn sm danger" data-act="tpl-del" data-v="${esc(cur.id)}">${ic('trash-2','s')}서식 지우기</button></div>
     ${inputs.length?`<div class="cgrp" style="margin-top:12px">이 서식에만 있는 칸</div>${inputs.map(f=>`<label>${esc(f.label)}<input data-extra="${esc(f.id)}" value="${esc((s.extra||{})[f.id]||'')}"></label>`).join('')}`:''}`:''}</div>`;

@@ -25,7 +25,8 @@ function docTitle(kind,s){
 
 /* ---------- 시트 공통 ---------- */
 const appr=(L)=>{L=L||[['작성'],['검토'],['승인']];return `<table class="appr"><tr>${L.map(x=>`<th>${esc(x[0])}</th>`).join('')}</tr><tr>${L.map(x=>`<td>${x[2]?`<img src="${x[2]}">`:''}<small>${esc(x[1]||'')}</small></td>`).join('')}</tr></table>`};
-const head=(sub,title,right='')=>`${typeof formCo==='function'&&formCo()?`<div class="sh-co">${esc(formCo())}</div>`:''}<div class="sh-top">${typeof formLogo==='function'&&formLogo()?`<img class="sh-logo" src="${formLogo()}" alt="">`:''}<div class="sh-tt"><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
+let SH_KIND='';
+const head=(sub,title,right='')=>`${typeof formCo==='function'&&formCo(SH_KIND)?`<div class="sh-co">${esc(formCo(SH_KIND))}</div>`:''}<div class="sh-top">${typeof formLogo==='function'&&formLogo()?`<img class="sh-logo" src="${formLogo()}" alt="">`:''}<div class="sh-tt"><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
 const sec=(n,t)=>`<div class="sec"><b>${n}</b>${esc(t)}</div>`;
 const foot=(name,i,n)=>`<div class="foot"><span>${esc(name)} · ${esc(cfg().company||'SAFETY HUB 현장')}</span><span>${i} / ${n}</span></div>`;
 const photoImg=id=>PHOTO[id]?`<img src="${PHOTO[id]}">`:'';
@@ -123,4 +124,4 @@ function photoSheets(s){
      <table><tr><th>번호</th><td>${pi*per+j+1}${it.tag?' · '+esc(it.tag):''}</td></tr><tr><th>일시</th><td>${esc(it.when||'')}</td></tr><tr><th>위치</th><td>${esc(it.place||'')}</td></tr><tr><th>내용</th><td style="height:${per===6?22:34}px">${esc(it.desc||'')}</td></tr></table></div>`).join('')}</div>
    ${foot('사진대지',pi+1,pages.length)}</div>`).join('');
 }
-const SHEETS={tbm:tbmSheets,permit:permitSheets,photo:photoSheets};
+const SHEETS={tbm:s=>(SH_KIND='tbm',tbmSheets(s)),permit:s=>(SH_KIND='permit',permitSheets(s)),photo:s=>(SH_KIND='photo',photoSheets(s))};
