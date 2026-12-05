@@ -197,7 +197,7 @@ function tbmForm(s){
 
 /* ---------- 작업허가 ---------- */
 function permitForm(s){
-  const k=PERMIT_KINDS[s.kind];const wl=s.kind==='밀폐공간'?'감시인':s.kind==='화기'?'화재감시자':'안전 확인자';
+  const k=permitKind(s.kind),A=apprLabels();const wl=s.kind==='밀폐공간'?'감시인':s.kind==='화기'?'화재감시자':'안전 확인자';
   const SK=['req','chk','ok','watch','close'],total=Object.values(k.items).flat().length,done=Object.keys(s.checks).filter(x=>s.checks[x]).length,P=s.psig||{};
   const apv=(key,role,name,fin)=>`<button class="apv ${fin?'fin':''} ${P[key]?'done':''}" data-act="psign" data-v="${key}"><small>${role}</small><b>${esc(name||'(이름 입력)')}</b>${P[key]?`<img src="${P[key]}" alt="">`:`<span class="btn ${fin?'primary':'dark'} sm">${fin?'승인 서명':'서명'}</span>`}</button>`;
   const sgn=(key,role,name)=>P[key]?`<button class="scard done" data-act="psign" data-v="${key}"><span><b>${esc(name||'')}</b><span>${role} · ${ic('check-circle-2','s')} 서명</span></span><span class="sig"><img src="${P[key]}" alt=""></span></button>`
@@ -208,6 +208,7 @@ function permitForm(s){
    <div class="wide"><small>작업 구역</small><b>${esc(s.place||'작업 장소를 입력하세요')}</b></div></div></div>
   <div class="card"><span class="lbl">위험작업 분류</span>
    <div class="kinds">${Object.keys(PERMIT_KINDS).map(x=>`<button class="kind ${x===s.kind?'on':''}" data-act="pkind" data-v="${esc(x)}">${ic(PERMIT_IC[x]||'shield-alert')}${esc(x)}</button>`).join('')}</div></div>
+  ${tplCard(s)}
   <div class="card"><div class="card-h"><h3>${ic('file-text')}작업 정보</h3></div>
    <label>작업일<input type="date" data-k="date" value="${esc(s.date)}"></label><div class="row2"><label>시작<input type="time" data-k="from" value="${esc(s.from)}"></label><label>종료<input type="time" data-k="to" value="${esc(s.to)}"></label></div>
    <label>작업 장소<input data-k="place" value="${esc(s.place)}" placeholder="예: B2 기계실 배관 피트"></label>
@@ -223,7 +224,7 @@ function permitForm(s){
    ${s.gas.map((g,i)=>`<div class="gas"><b>${g.t}</b><div class="row3" style="margin-top:6px"><label>시각<input type="time" data-gas="${i}" data-f="time" value="${esc(g.time)}"></label>${[['o2','산소(%)',v=>v<18||v>=23.5],['co2','CO₂(%)',v=>v>=1.5],['co','CO(ppm)',v=>v>=30],['h2s','H₂S(ppm)',v=>v>=10]].map(([f,n,bad])=>{const v=parseFloat(g[f]);return `<label>${n}<input data-gas="${i}" data-f="${f}" value="${esc(g[f])}" inputmode="decimal" class="${g[f]!==''&&!isNaN(v)&&bad(v)?'bad':''}"></label>`}).join('')}<label>측정자<input data-gas="${i}" data-f="by" value="${esc(g.by)}"></label></div></div>`).join('')}</div>`:''}
   <div class="card"><div class="card-h"><h3 class="plain">전자 결재선 · 현장 서명</h3><span class="pill ${SK.every(k=>P[k])?'ok':'navy'}">서명 <b>${SK.filter(k=>P[k]).length}</b> / 5</span></div>
    <div class="cgrp">3단계 결재</div>
-   <div class="apvs">${apv('req','신청',s.leader)}${apv('chk','검토 · 안전',s.safety)}${apv('ok','최종 승인',s.approver,1)}</div>
+   <div class="apvs">${apv('req',A[0],s.leader)}${apv('chk',A[1]+' · 안전',s.safety)}${apv('ok',A[2],s.approver,1)}</div>
    <div class="cgrp" style="margin-top:14px">현장 확인</div>
    <div class="sgrid">${sgn('watch',wl,s.watcher)}${sgn('close','종료 확인자',s.closer)}</div>
    <div class="hint" style="margin:10px 0 0">결재 서명은 허가서 결재란과 서명란에, 현장 확인 서명은 서명란에 들어갑니다. 종료 확인자는 작업이 끝난 뒤 서명하세요. 다시 누르면 새로 서명할 수 있습니다.</div></div>
@@ -313,6 +314,7 @@ view.addEventListener('input',e=>{
   else if(el.dataset.hzok)d.rows[+el.dataset.hzok].ok=el.checked;
   else if(el.dataset.gas){d.gas[+el.dataset.gas][el.dataset.f]=el.value;el.classList.remove('bad')}
   else if(el.dataset.item)d.items[+el.dataset.item][el.dataset.f]=el.value;
+  else if(el.dataset.extra){(d.extra=d.extra||{})[el.dataset.extra]=el.value}
   else if(el.dataset.after){const it=d.items[+el.dataset.after];if(it.after)it.after.desc=el.value}
   else if(el.dataset.chk){d.checks[el.dataset.chk]=el.checked;}
   saveDrafts();
@@ -348,6 +350,11 @@ document.addEventListener('click',async e=>{
    case 'row-del':d.rows.splice(+b.dataset.i,1);S.hzEdit=-1;break;
    case 'sign':return signPad(v,png=>{S.docs.tbm.sigs[v]=png});
    case 'pkind':if(v===d.kind)return;d.kind=v;d.checks={};break;
+   case 'form-custom':return formCustom();
+   case 'tpl-use':d.tpl=v;if(v)toast(`'${(tplOf(d)||{}).name}' 서식으로 출력합니다`);break;
+   case 'tpl-new':return tplNew();
+   case 'tpl-edit':return tplEdit(v);
+   case 'tpl-del':return tplDelete(v);
    case 'pstatus':d.status=v;break;
    case 'psign':{const who={req:d.leader,chk:d.safety,ok:d.approver,watch:d.watcher,close:d.closer}[v];if(!(who||'').trim())return toast('먼저 이름을 입력하세요');
      return signPad(who,png=>{(S.docs.permit.psig=S.docs.permit.psig||{})[v]=png})}
@@ -423,7 +430,8 @@ async function output(how){
   if(kind==='photo'&&!d.items.length)return toast('사진을 먼저 등록하세요');
   await loadPhotos(photoIds(d));
   const title=docTitle(kind,d),name=safeName(title)+'.pdf';
-  const {pdf,pages}=await busy('PDF 만드는 중…',()=>sheetsToPdf(SHEETS[kind](d)));
+  const T=kind==='permit'?tplOf(d):null;
+  const {pdf,pages}=await busy('PDF 만드는 중…',()=>T?tplToPdf(T,d):sheetsToPdf(SHEETS[kind](d)));
   if(send){Member.used();await Ads.interstitial()}
   if(how==='preview')return modal(`<h3>${esc(title)}</h3>${demo?'<div class="demo">테스트 화면에서는 메일·공유·저장이 막혀 있어 PDF 모양만 보여 드립니다. 실제 설치한 앱에서는 이 PDF가 메일에 첨부됩니다.</div>':''}<div class="preview">${pages.map(p=>`<img src="${p}">`).join('')}</div>
     <div style="display:grid;grid-template-columns:${window.SH_PREVIEW?'1fr':'1fr 1fr'};gap:8px;margin-top:10px">${window.SH_PREVIEW?'':'<button class="btn" data-act="m-open">PDF 앱으로 열기</button>'}<button class="btn dark" data-act="m-close">닫기</button></div>`,m=>{

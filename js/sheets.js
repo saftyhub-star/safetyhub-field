@@ -25,7 +25,7 @@ function docTitle(kind,s){
 
 /* ---------- 시트 공통 ---------- */
 const appr=(L)=>{L=L||[['작성'],['검토'],['승인']];return `<table class="appr"><tr>${L.map(x=>`<th>${esc(x[0])}</th>`).join('')}</tr><tr>${L.map(x=>`<td>${x[2]?`<img src="${x[2]}">`:''}<small>${esc(x[1]||'')}</small></td>`).join('')}</tr></table>`};
-const head=(sub,title,right='')=>`<div class="sh-top"><div><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
+const head=(sub,title,right='')=>`<div class="sh-top">${typeof formLogo==='function'&&formLogo()?`<img class="sh-logo" src="${formLogo()}" alt="">`:''}<div class="sh-tt"><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
 const sec=(n,t)=>`<div class="sec"><b>${n}</b>${esc(t)}</div>`;
 const foot=(name,i,n)=>`<div class="foot"><span>${esc(name)} · ${esc(cfg().company||'SAFETY HUB 현장')}</span><span>${i} / ${n}</span></div>`;
 const photoImg=id=>PHOTO[id]?`<img src="${PHOTO[id]}">`:'';
@@ -63,10 +63,10 @@ function tbmSheets(s){
 /* ---------- 작업허가 ---------- */
 function gasCell(v,bad){if(v===''||v==null)return '<td class="c"></td>';const n=parseFloat(v);return `<td class="c ${!isNaN(n)&&bad(n)?'bad':'ok'}">${esc(v)}</td>`}
 function permitSheets(s){
-  const k=PERMIT_KINDS[s.kind]||PERMIT_KINDS['화기'],crew=lines(s.crew);
+  const k=permitKind(s.kind),crew=lines(s.crew),A=apprLabels();
   const wl=s.kind==='밀폐공간'?'감시인':s.kind==='화기'?'화재감시자':'안전 확인자';let n=0;
   const P=s.psig||{};
-  const p1=`${head('작업허가 · '+s.kind+' · 작업 장소에 게시',k.title,appr([['신청',s.leader,P.req],['검토',s.safety,P.chk],['승인',s.approver,P.ok]]))}
+  const p1=`${head('작업허가 · '+s.kind+' · 작업 장소에 게시',k.title,appr([[A[0],s.leader,P.req],[A[1],s.safety,P.chk],[A[2],s.approver,P.ok]]))}
    <table><colgroup><col style="width:14%"><col style="width:40%"><col style="width:14%"><col></colgroup>
     <tr><th>작업 일시</th><td colspan="3">${fmtDate(s.date)}&nbsp;&nbsp; ${esc(s.from)} ~ ${esc(s.to)}</td></tr>
     <tr><th>작업 장소</th><td>${esc(s.place)}</td><th>상태</th><td>${esc(s.status)}</td></tr>

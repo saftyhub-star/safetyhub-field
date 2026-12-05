@@ -45,7 +45,7 @@ async function savePhoto(dataUrl,meta={}){const id=uid('p');await DB.put('photos
 async function gcPhotos(){/* 어떤 기록에서도 쓰지 않는 사진 정리 */
   const recs=await DB.all('records');const used=new Set();
   const walk=o=>{if(!o)return;if(Array.isArray(o))o.forEach(walk);else if(typeof o==='object')Object.values(o).forEach(walk);else if(typeof o==='string'&&o.startsWith('p'))used.add(o)};
-  recs.forEach(r=>walk(r.data));walk(store.get('drafts',{}));walk(store.get('boardSet',[]));
+  recs.forEach(r=>walk(r.data));walk(store.get('drafts',{}));walk(store.get('boardSet',[]));walk(store.get('tpls',[]));
   for(const p of await DB.all('photos'))if(!used.has(p.id)&&Date.now()-p.at>864e5){await DB.del('photos',p.id);delete PHOTO[p.id]}
 }
 
