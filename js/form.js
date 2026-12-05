@@ -116,11 +116,13 @@ async function fileToPages(f){
       await pg.render({canvasContext:g,viewport:vp}).promise;out.push(cv.toDataURL('image/jpeg',.9))}
     return out;
   }
-  return [await processPhoto(await readUrl(f),1700,.9)];
+  return [await processPhoto(await readUrl(f),2000,.92)];
 }
 async function tplNew(){
   const f=await pickFile('application/pdf,image/*');if(!f)return;
   let imgs;try{imgs=await busy('서식 읽는 중…',()=>fileToPages(f))}catch(e){return toast('서식을 읽지 못했습니다: '+(e.message||e))}
+  const isImg=!(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name));
+  if(isImg)for(let i=0;i<imgs.length;i++){const o=await straighten(imgs[i]);imgs[i]=o===imgs[i]?await processPhoto(o,1700,.9):o}
   const pages=[];for(const u of imgs){const im=await loadImg(u);pages.push({photo:await savePhoto(u),w:im.width,h:im.height})}
   const t={id:uid('t'),name:(f.name||'내 서식').replace(/\.[^.]+$/,'').slice(0,30),kind:'permit',pages,fields:[]};
   setTpls([...tpls(),t]);const d=S.docs.permit;d.tpl=t.id;saveDrafts();
@@ -130,8 +132,13 @@ async function tplNew(){
 async function tplEdit(id){
   const t=tpls().find(x=>x.id===id);if(!t)return;const d=S.docs.permit;
   await loadPhotos(t.pages.map(p=>p.photo));
-  let pi=0,sel=null,zoom=1,adding=null;
-  const m=modal(`<div class="te-h"><input id="te-name" value="${esc(t.name)}" aria-label="서식 이름"><button class="btn sm" data-x="zoom">${ic('plus','s')}<span>확대</span></button><button class="btn sm primary" data-x="done">저장</button><button class="btn sm ghost" data-act="m-close" aria-label="닫기">${ic('x','s')}</button></div>
+  let pi=0,sel=null,zoom=1,adding=null;const grays={};
+  const gray=async p=>grays[p]=grays[p]||await pageGray(PHOTO[t.pages[p].photo]).catch(()=>null);
+  /* 누른 곳의 표 칸 찾기 → 칸 크기에 맞춤 */
+  async function snap(f,px,py){const G=await gray(f.page);const c=G&&cellAt(G,px,py);if(!c)return false;
+    if(typeOf(f.key)==='img'){f.x=c.x;f.y=c.y;f.w=c.w;f.h=c.h}else{const h=Math.min(c.h,.05);f.x=c.x+.004;f.w=c.w-.008;f.h=h;f.y=c.y+(c.h-h)/2;f.fs=Math.max(.009,Math.min(.02,h*.62))}
+    return true}
+  const m=modal(`<div class="te-h"><input id="te-name" value="${esc(t.name)}" aria-label="서식 이름"><button class="btn sm" data-x="fix">${ic('crop','s')}<span>펴기</span></button><button class="btn sm" data-x="zoom">${ic('plus','s')}<span>확대</span></button><button class="btn sm primary" data-x="done">저장</button><button class="btn sm ghost" data-act="m-close" aria-label="닫기">${ic('x','s')}</button></div>
    <div class="te-tabs"></div>
    <div class="hint" id="te-hint" style="margin:4px 0 6px">서식에서 <b>글자를 넣을 곳을 누르면</b> 칸이 생깁니다. 칸을 끌어 옮기고, 오른쪽 아래 모서리로 크기를 맞추세요.</div>
    <div class="te-scroll"><div class="te-page"><img class="te-bg" alt=""><div class="te-layer"></div></div></div>
@@ -155,7 +162,8 @@ async function tplEdit(id){
         if(key==='fixed'){const v=prompt('서식에 그대로 찍을 글자 (예: ✓, O, 회사명)','✓');if(v==null)return;f.text=v}
         if(key==='input'){const v=prompt('이 칸의 이름 (작업허가 화면에 입력칸으로 나옵니다)','');if(!v)return;f.label=v.trim()}
         const [w,h]=TPL_SIZE[ty]||TPL_SIZE.text;f.w=w;f.h=h;f.x=Math.max(0,Math.min(1-w,adding.x-(ty==='check'?w/2:0)));f.y=Math.max(0,Math.min(1-h,adding.y-h/2));
-        if(ty==='check')f.al='c';t.fields.push(f);sel=f.id;adding=null;drawAll()});
+        if(ty==='check')f.al='c';else if(await snap(f,adding.x,adding.y))toast('칸에 맞췄습니다');
+        t.fields.push(f);sel=f.id;adding=null;drawAll()});
       return;
     }
     const f=t.fields.find(x=>x.id===sel);
@@ -163,10 +171,11 @@ async function tplEdit(id){
     const ty=typeOf(f.key);panel.hidden=false;
     panel.innerHTML=`<div class="te-ph"><b>${esc(nameOf(f))}</b><button class="btn sm ghost" data-x="close">닫기</button></div>
      <div class="te-tools">${ty==='text'||ty==='fixed'||ty==='input'?`<button class="btn sm" data-x="fs-">글자 작게</button><button class="btn sm" data-x="fs+">글자 크게</button><button class="btn sm ${f.al==='c'?'dark':''}" data-x="al">${f.al==='c'?'가운데':'왼쪽'} 정렬</button>`:''}
-      <button class="btn sm danger" data-x="del">${ic('trash-2','s')}칸 지우기</button></div>
+      ${ty!=='check'?`<button class="btn sm" data-x="snap">${ic('scan','s')}칸에 맞추기</button>`:''}<button class="btn sm danger" data-x="del">${ic('trash-2','s')}칸 지우기</button></div>
      ${ty==='text'||ty==='fixed'||ty==='input'?'<div class="hint" style="margin:6px 0 0">글자가 칸보다 길면 출력할 때 자동으로 작아집니다.</div>':''}`;
     const q=s=>panel.querySelector(s);
     q('[data-x=close]').onclick=()=>{sel=null;drawAll()};
+    if(q('[data-x=snap]'))q('[data-x=snap]').onclick=async()=>{if(await snap(f,f.x+f.w/2,f.y+f.h/2)){drawAll();toast('칸에 맞췄습니다')}else toast('칸 테두리를 찾지 못했습니다. 손으로 맞춰 주세요')};
     q('[data-x=del]').onclick=()=>{t.fields=t.fields.filter(x=>x.id!==f.id);sel=null;drawAll()};
     if(q('[data-x=al]')){q('[data-x="fs-"]').onclick=()=>{f.fs=Math.max(.006,(f.fs||.016)*.88);toast(`글자 크기 ${Math.round(f.fs*1000)}`)};q('[data-x="fs+"]').onclick=()=>{f.fs=Math.min(.06,(f.fs||.016)*1.14);toast(`글자 크기 ${Math.round(f.fs*1000)}`)};q('[data-x=al]').onclick=()=>{f.al=f.al==='c'?'':'c';drawPanel()}}
   }
@@ -184,6 +193,13 @@ async function tplEdit(id){
     Object.assign(drag.el.style,{left:f.x*100+'%',top:f.y*100+'%',width:f.w*100+'%',height:f.h*100+'%'})});
   page.addEventListener('pointerup',e=>{const dr=drag;drag=null;if(!dr)return;
     if(dr.bg&&Math.abs(e.clientX-dr.x)+Math.abs(e.clientY-dr.y)<8){const r=page.getBoundingClientRect();adding={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};sel=null;drawAll();panel.scrollIntoView({block:'nearest'})}});
+  m.querySelector('[data-x=fix]').onclick=async()=>{
+    t.name=m.querySelector('#te-name').value.trim()||t.name;const cur=pi;
+    history.back();await new Promise(r=>setTimeout(r,120));
+    const src=PHOTO[t.pages[cur].photo],o=await straighten(src);
+    if(o!==src){const im=await loadImg(o);t.pages[cur]={photo:await savePhoto(o),w:im.width,h:im.height};setTpls(tpls().map(x=>x.id===t.id?t:x));toast(t.fields.some(f=>f.page===cur)?'반듯하게 폈습니다. 칸 위치를 다시 확인해 주세요':'반듯하게 폈습니다')}
+    else setTpls(tpls().map(x=>x.id===t.id?t:x));
+    tplEdit(t.id)};
   m.querySelector('[data-x=zoom]').onclick=()=>{zoom=zoom===1?2:1;m.querySelector('[data-x=zoom] span').textContent=zoom===1?'확대':'축소';drawAll()};
   m.querySelector('[data-x=done]').onclick=()=>{t.name=m.querySelector('#te-name').value.trim()||t.name;setTpls(tpls().map(x=>x.id===t.id?t:x));history.back();setTimeout(()=>{render();toast(`서식 저장 · 칸 ${t.fields.length}개`)},60)};
   drawAll();
