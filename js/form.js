@@ -12,6 +12,9 @@ function permitKind(kind){
 }
 const apprLabels=()=>{const a=formCfg().appr;return Array.isArray(a)&&a.length===3&&a.every(Boolean)?a:['신청','검토','승인']};
 const formLogo=()=>formCfg().logo||'';
+/* 서류 맨 위 회사명 (모든 서류 공통) */
+const formCo=()=>formCfg().co||'';
+const setFormCo=v=>{const c=formCfg();c.co=String(v||'').trim().slice(0,40);store.set('form',c)};
 function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
 const readUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 
@@ -211,10 +214,9 @@ async function tplDelete(id){
 /* 작업허가 화면의 '출력 서식' 카드 */
 function tplCard(s){
   const l=tpls().filter(t=>t.kind==='permit'),cur=tplOf(s),inputs=cur?cur.fields.filter(f=>f.key==='input'):[];
-  return `<div class="card"><div class="card-h"><h3>${ic('file-text')}출력 서식</h3><button class="btn sm ghost" data-act="form-custom">${ic('sliders-horizontal','s')}서식 맞춤</button></div>
-   <div class="tpl-pick"><button class="chip ${cur?'':'on'}" data-act="tpl-use" data-v="">앱 기본 서식</button>${l.map(t=>`<button class="chip ${cur&&cur.id===t.id?'on':''}" data-act="tpl-use" data-v="${esc(t.id)}">${esc(t.name)}</button>`).join('')}<button class="chip add" data-act="tpl-new">${ic('plus','s')}우리 회사 서식 올리기</button></div>
-   ${cur?`<div class="hint" style="margin:8px 0 0">'${esc(cur.name)}' 모양 그대로 PDF가 만들어집니다 · 칸 ${cur.fields.length}개${cur.fields.length?'':' (칸을 찍어야 내용이 들어갑니다)'}</div>
-    <div class="row2" style="margin-top:8px"><button class="btn sm dark" data-act="tpl-edit" data-v="${esc(cur.id)}">${ic('pencil','s')}칸 위치 고치기</button><button class="btn sm danger" data-act="tpl-del" data-v="${esc(cur.id)}">${ic('trash-2','s')}서식 지우기</button></div>
-    ${inputs.length?`<div class="cgrp" style="margin-top:12px">이 서식에만 있는 칸</div>${inputs.map(f=>`<label>${esc(f.label)}<input data-extra="${esc(f.id)}" value="${esc((s.extra||{})[f.id]||'')}"></label>`).join('')}`:''}`
-   :`<div class="hint" style="margin:8px 0 0">회사 작업허가서를 PDF나 사진으로 올리고 칸을 한 번 찍어 두면, 앞으로 그 양식 그대로 나옵니다. 한글(HWP) 서식은 PDF로 저장해서 올리세요.</div>`}</div>`;
+  return `<div class="card"><div class="card-h"><h3>${ic('building-2')}회사명 · 서식</h3><button class="btn sm ghost" data-act="form-custom">${ic('sliders-horizontal','s')}서식 맞춤</button></div>
+   <label>서류 맨 위 회사명 <small>모든 PDF·엑셀 맨 위에 들어갑니다</small><input data-co value="${esc(formCo())}" placeholder="예: (주)한빛건설"></label>
+   ${l.length?`<div class="tpl-pick" style="margin-top:8px"><button class="chip ${cur?'':'on'}" data-act="tpl-use" data-v="">앱 기본 서식</button>${l.map(t=>`<button class="chip ${cur&&cur.id===t.id?'on':''}" data-act="tpl-use" data-v="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>`:''}
+   ${cur?`<div class="row2" style="margin-top:8px"><button class="btn sm dark" data-act="tpl-edit" data-v="${esc(cur.id)}">${ic('pencil','s')}칸 위치 고치기</button><button class="btn sm danger" data-act="tpl-del" data-v="${esc(cur.id)}">${ic('trash-2','s')}서식 지우기</button></div>
+    ${inputs.length?`<div class="cgrp" style="margin-top:12px">이 서식에만 있는 칸</div>${inputs.map(f=>`<label>${esc(f.label)}<input data-extra="${esc(f.id)}" value="${esc((s.extra||{})[f.id]||'')}"></label>`).join('')}`:''}`:''}</div>`;
 }

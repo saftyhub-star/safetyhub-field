@@ -25,7 +25,7 @@ function docTitle(kind,s){
 
 /* ---------- 시트 공통 ---------- */
 const appr=(L)=>{L=L||[['작성'],['검토'],['승인']];return `<table class="appr"><tr>${L.map(x=>`<th>${esc(x[0])}</th>`).join('')}</tr><tr>${L.map(x=>`<td>${x[2]?`<img src="${x[2]}">`:''}<small>${esc(x[1]||'')}</small></td>`).join('')}</tr></table>`};
-const head=(sub,title,right='')=>`<div class="sh-top">${typeof formLogo==='function'&&formLogo()?`<img class="sh-logo" src="${formLogo()}" alt="">`:''}<div class="sh-tt"><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
+const head=(sub,title,right='')=>`${typeof formCo==='function'&&formCo()?`<div class="sh-co">${esc(formCo())}</div>`:''}<div class="sh-top">${typeof formLogo==='function'&&formLogo()?`<img class="sh-logo" src="${formLogo()}" alt="">`:''}<div class="sh-tt"><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
 const sec=(n,t)=>`<div class="sec"><b>${n}</b>${esc(t)}</div>`;
 const foot=(name,i,n)=>`<div class="foot"><span>${esc(name)} · ${esc(cfg().company||'SAFETY HUB 현장')}</span><span>${i} / ${n}</span></div>`;
 const photoImg=id=>PHOTO[id]?`<img src="${PHOTO[id]}">`:'';

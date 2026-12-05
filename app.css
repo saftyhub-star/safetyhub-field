@@ -604,3 +604,4 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:2px;padding:0}
 .chkline{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:4px}
 .chkline{justify-content:flex-start;width:auto;font-weight:500;color:inherit}
 .chkline input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:0;padding:0;appearance:auto;-webkit-appearance:checkbox}
+.sheet .sh-co{text-align:center;font-size:17px;font-weight:800;letter-spacing:2px;margin:-2px 0 8px;color:#111}
