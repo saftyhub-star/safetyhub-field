@@ -1,5 +1,5 @@
 /* 직접 광고(광고주 모집) — saftyhub.kr 홈페이지와 같은 광고 목록(data/ads.json)을 그대로 씀
- * - 광고 자리: app-home(앱 홈, 안전 브리핑 아래) · app-jobs(채용공고 전체 목록 아래). ads.json 의 slots 에 'app' 을 넣으면 앱 전체 자리에 나옴
+ * - 광고 자리: app-home(앱 홈, 안전 브리핑 아래) · app-jobs(채용공고 전체 목록 아래) · app-photo(사진대지 '촬영해서 등록' 위). ads.json 의 slots 에 'app' 을 넣으면 앱 전체 자리에 나옴
  * - 광고가 없거나 목록을 못 읽으면 "이 자리에 광고하세요" (saftyhub.kr/ads 안내 페이지로 연결). ads.json house:false 면 숨김
  * - 서류(PDF·엑셀)에는 넣지 않음 · 모든 광고에 '광고' 표시
  * - 앱/다른 주소에서 읽으려면 saftyhub.kr 쪽 firebase.json 에 ads.json CORS 헤더 필요 (README '직접 광고') */
@@ -13,7 +13,7 @@ const Promo=(()=>{
     return loading=loading||fetch(PROMO_CFG.URL,{cache:'no-cache'}).then(r=>r.ok?r.json():{ads:[]}).catch(()=>({ads:[]})).then(j=>(cfg=j));
   }
   const abs=u=>/^https?:\/\//.test(u)?u:PROMO_CFG.BASE+String(u||'').replace(/^\.?\//,'');
-  const slot=name=>`<div class="promo" data-promo="${name}"></div>`;
+  const slot=(name,cls='')=>`<div class="promo ${cls}" data-promo="${name}"></div>`;
   const house=()=>`<a class="promo-a house" href="${PROMO_CFG.INFO}" target="_blank" rel="noopener"><span class="adl">광고</span><b>이 자리에 광고하세요</b><span>안전관리자·현장 반장에게 직접 닿는 광고 · 광고 안내 보기</span></a>`;
   async function fill(){
     const els=[...document.querySelectorAll('.promo:not([data-f])')];if(!els.length)return;

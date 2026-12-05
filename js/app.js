@@ -60,7 +60,7 @@ async function render(){
   else if(S.tab==='arch')view.innerHTML=archView(st.recs);
   else if(S.tab==='board'){await loadPhotos(BD.set.map(x=>x.id));view.innerHTML=boardView();drawPreview()}
   else{const d=D();await loadPhotos(photoIds(d));if(S.tab==='photo')await loadPhotoHistory();
-    view.innerHTML=S.tab==='tbm'?tbmForm(d):S.tab==='permit'?permitForm(d):photoForm(d)}
+    view.innerHTML=S.tab==='tbm'?tbmForm(d):S.tab==='permit'?permitForm(d):photoForm(d);if(S.tab==='photo')Promo.fill()}
   Ads.sync(S.tab);
 }
 function go(tab){if(tab==='cam')tab=S.cam;if(S.tab===tab)return;if(tab==='board'||tab==='photo')S.cam=tab;S.tab=tab;S.hzEdit=-1;history.pushState({tab},'');window.scrollTo(0,0);render()}
@@ -237,7 +237,7 @@ function permitForm(s){
 
 /* ---------- 사진대지 ---------- */
 function photoForm(s){
-  return `<div class="page-h"><div><h1>사진대지</h1><p>사진을 모아 A4 PDF로 만듭니다</p></div><span class="pill navy">${s.layout==='pair'?'지적':'사진'} <b>${s.items.length}</b>${s.layout==='pair'?'건':'장'}</span></div><div class="duo" style="margin-bottom:14px">
+  return `<div class="page-h"><div><h1>사진대지</h1><p>사진을 모아 A4 PDF로 만듭니다</p></div><span class="pill navy">${s.layout==='pair'?'지적':'사진'} <b>${s.items.length}</b>${s.layout==='pair'?'건':'장'}</span></div>${Promo.slot('app-photo','ptop')}<div class="duo" style="margin-bottom:14px">
     <button class="qbtn dark" data-act="ph-add" data-v="camera"><span class="bx">${ic('camera')}</span><span><b>${s.layout==='pair'?'조치 전 촬영':'촬영해서 등록'}</b><span>찍자마자 추가</span></span></button>
     <button class="qbtn light" data-act="ph-add" data-v="gallery"><span class="bx">${ic('images')}</span><span><b>앨범에서</b><span>여러 장 선택</span></span></button></div>
    <div class="hint" style="margin-top:-6px">공사명·위치·일자 보드판을 넣으려면 <button class="linkbtn" data-act="tab" data-v="board">보드판 카메라</button>로 찍은 뒤 '사진대지로 보내기'를 누르세요.</div>
