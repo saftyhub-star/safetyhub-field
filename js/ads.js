@@ -9,7 +9,8 @@
 'use strict';
 const AD_CFG={
   BANNER_ID:'ca-app-pub-3940256099942544/9214589741', /* 구글 테스트용 적응형 배너 */
-  INTER_ID:'ca-app-pub-3940256099942544/1033173712',  /* 구글 테스트용 전면 광고 (PDF 보내기 전, 몇 초 뒤 닫기 가능) */
+  INTER_ID:'ca-app-pub-3940256099942544/1033173712',  /* 구글 테스트용 전면 광고 (PDF·엑셀 보내기 전, 홈 보드판 카메라 — 몇 초 뒤 닫기 가능) */
+  CAM_GAP:5*60*1000,  /* 홈 보드판 카메라 전면 광고는 5분에 한 번까지만 */
   TESTING:true,
   TABS:['home','arch']
 };
@@ -41,13 +42,15 @@ const Ads=(()=>{
     });
   }
   /* 전면 광고: PDF 보내기 전에 1번. 광고가 없거나 실패하면 바로 넘어감 */
-  let interReady=false;
+  let interReady=false,lastShown=0;
   async function prepInter(){try{await P.prepareInterstitial({adId:AD_CFG.INTER_ID,isTesting:AD_CFG.TESTING});interReady=true}catch(e){interReady=false}}
-  async function interstitial(){
+  /* gap(ms): 마지막 전면 광고 뒤 이 시간이 안 지났으면 건너뜀 (카메라처럼 자주 누르는 곳) */
+  async function interstitial(o={}){
     if(!P||!(await ready))return;
+    if(o.gap&&Date.now()-lastShown<o.gap)return;
     if(!interReady)await Promise.race([prepInter(),new Promise(r=>setTimeout(r,4000))]);
     if(!interReady)return;
-    interReady=false;
+    interReady=false;lastShown=Date.now();
     await new Promise(async res=>{const hs=[];let ok=false;const fin=()=>{if(ok)return;ok=true;hs.forEach(h=>{try{h.remove()}catch(e){}});res()};
       hs.push(await P.addListener('interstitialAdDismissed',fin));hs.push(await P.addListener('interstitialAdFailedToShow',fin));
       setTimeout(fin,120000);try{await P.showInterstitial()}catch(e){fin()}});

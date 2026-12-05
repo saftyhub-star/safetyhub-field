@@ -337,7 +337,7 @@ document.addEventListener('click',async e=>{
    case 'job-all':return jobAll();
    case 'job-open':{const id=b.dataset.id;if($('.modal')){history.back();return setTimeout(()=>jobOpen(id),80)}return jobOpen(id)}
    case 'quick-cam':{go('photo');return addItems('camera')}
-   case 'quick-board':{go('board');return boardAdd('camera')}
+   case 'quick-board':{await Ads.interstitial({gap:AD_CFG.CAM_GAP});go('board');return boardAdd('camera')}
    case 'arch':S.arch=v;return render();
    case 'open':return openRecord(b.dataset.id);
    case 'tmode':d.mode=v;break;
