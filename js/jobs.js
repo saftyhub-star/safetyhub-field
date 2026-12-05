@@ -74,7 +74,9 @@ function jobAll(){
   const l=Jobs.cached()||[];
   modal(`<h3>${ic('briefcase')} 채용공고 <small style="font-size:12.5px;color:var(--mute);font-weight:600">${l.length}건</small></h3>
    <div class="jlist">${l.map(jobRow).join('')||'<div class="jempty">공고가 없습니다</div>'}</div>
+   ${Promo.slot('app-jobs')}
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" data-act="m-close">닫기</button><button class="btn primary" data-act="job-new">${ic('plus','s')}공고 올리기</button></div>`);
+  Promo.fill();
 }
 function jobOpen(id){
   const j=(Jobs.cached()||[]).find(x=>x.id===id);if(!j)return;

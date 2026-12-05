@@ -56,7 +56,7 @@ function addSite(){
 /* ---------- 화면 그리기 ---------- */
 async function render(){
   const st=await todayStat();chrome(st);
-  if(S.tab==='home'){view.innerHTML=homeView(st);jobsRefresh()}
+  if(S.tab==='home'){view.innerHTML=homeView(st);jobsRefresh();Promo.fill()}
   else if(S.tab==='arch')view.innerHTML=archView(st.recs);
   else if(S.tab==='board'){await loadPhotos(BD.set.map(x=>x.id));view.innerHTML=boardView();drawPreview()}
   else{const d=D();await loadPhotos(photoIds(d));if(S.tab==='photo')await loadPhotoHistory();
@@ -112,6 +112,7 @@ function homeView(st){
     <button class="qbtn" data-act="tab" data-v="permit"><span class="bx amber">${ic('file-text')}</span><span><b>작업허가(PTW)</b><span>화기·밀폐 전자결재</span></span></button>
    </div>
    <div class="brief-wrap">${brief}</div>
+   ${Promo.slot('app-home')}
    ${Member.get()?'':`<div class="notice" style="margin-top:14px"><span class="tag">비회원</span><div><b>PDF 보내기 무료 ${Member.free()}회 남음</b><p>구글 계정으로 로그인하면 계속 무료로 쓸 수 있습니다.</p><button class="btn sm dark" data-act="login">${ic('users','s')}로그인 / 가입</button></div></div>`}
    ${c.email?'':`<div class="notice" style="margin-top:14px"><span class="tag">설정</span><div><b>내 메일 주소를 등록하세요</b><p>등록하면 '내 메일로 보내기'를 누를 때 받는 사람이 자동으로 들어갑니다.</p><button class="btn sm dark" data-act="settings">${ic('mail','s')}메일 등록</button></div></div>`}
    <div style="height:14px"></div>${timeline(st.recs,5)}`;
