@@ -131,7 +131,7 @@ function dock(d){
     <button class="btn" data-act="device">${ic('file-down')}${isIOS?'파일 앱 저장':'PDF 저장'}</button>
    </div>
    <div class="sub"><button class="btn sm dark" data-act="save">${ic('save','s')}${d._id?'덮어쓰기':'저장'}</button><button class="btn sm ghost" data-act="new">${ic('file-plus','s')}새로 작성</button>${d._id?`<button class="btn sm ghost" data-act="copy">${ic('copy','s')}복사</button><button class="btn sm danger" data-act="del" aria-label="삭제">${ic('trash-2','s')}</button>`:''}</div>
-   ${S.tab==='photo'?`<button class="btn block xls" data-act="xlsx">${ic('file-down')}엑셀(xlsx)로 저장·보내기</button>`:''}
+   ${['tbm','permit','photo'].includes(S.tab)?`<button class="btn block xls" data-act="xlsx">${ic('file-down')}엑셀(xlsx)로 저장·보내기</button>`:''}
    ${d._id?'<div class="hint" style="text-align:center;margin-top:8px">보관함 기록을 수정 중입니다.</div>':''}
   </div>`;
 }
@@ -457,26 +457,29 @@ async function output(how){
 
 /* 사진대지 엑셀: 방법 고르기 → (PDF와 같이) 무료 횟수·전면 광고 → 메일/공유/저장 */
 function xlsxOut(){
-  const d=D();if(!d.items.length)return toast('사진을 먼저 등록하세요');
-  const m=modal(`<h3>${ic('file-down')} 엑셀로 내보내기</h3><div class="hint">사진 ${d.items.length}장이 칸 안에 들어간 A4 인쇄용 엑셀 파일(.xlsx)입니다. 엑셀에서 위치·내용을 고쳐 쓸 수 있습니다.</div>
+  const d=D(),kind=S.tab;if(kind==='photo'&&!d.items.length)return toast('사진을 먼저 등록하세요');
+  const desc={photo:`사진 ${(d.items||[]).length}장이 칸 안에 들어간 A4 인쇄용 엑셀 파일(.xlsx)입니다. 엑셀에서 위치·내용을 고쳐 쓸 수 있습니다.`,
+    tbm:'TBM 일지(위험요인·대책, 참석자 서명, 현장 사진)를 A4 인쇄용 엑셀 파일(.xlsx)로 만듭니다. 엑셀에서 내용을 고쳐 쓸 수 있습니다.',
+    permit:'작업허가서(점검 항목, 결재·서명, 가스 측정, 작업 사진)를 A4 인쇄용 엑셀 파일(.xlsx)로 만듭니다. 엑셀에서 내용을 고쳐 쓸 수 있습니다.'}[kind];
+  const m=modal(`<h3>${ic('file-down')} 엑셀로 내보내기</h3><div class="hint">${desc}</div>
    <div style="display:grid;gap:8px;margin-top:10px"><button class="btn primary" data-x="mail">${ic('mail')}내 메일로 보내기</button>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-x="share">${ic('share-2')}다른 앱 공유</button><button class="btn" data-x="device">${ic('file-down')}${isIOS?'파일 앱 저장':'휴대폰에 저장'}</button></div>
    <button class="btn ghost" data-act="m-close">닫기</button></div>`);
   m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{history.back();setTimeout(()=>xlsxSend(b.dataset.x),80)});
 }
 async function xlsxSend(how){
-  const kind='photo',d=D();
+  const kind=S.tab,d=D();
   if(!await Member.gate())return;
   if(how==='mail')await saveRecord(true);
   await loadPhotos(photoIds(d));
   const title=docTitle(kind,d),name=safeName(title)+'.xlsx';
-  let f;try{f=await busy('엑셀 만드는 중…',()=>photoXlsx(d))}catch(e){return toast('엑셀을 만들지 못했습니다: '+(e.message||e))}
+  let f;try{f=await busy('엑셀 만드는 중…',()=>XLSX_FN[kind](d))}catch(e){return toast('엑셀을 만들지 못했습니다: '+(e.message||e))}
   Member.used();await Ads.interstitial();
   const kb=Math.round(f.size/1024),sz=kb>1024?(kb/1024).toFixed(1)+'MB':kb+'KB';
-  if(window.SH_PREVIEW)return modal(`<h3>엑셀 파일이 만들어졌습니다</h3><div class="demo">테스트 화면에서는 메일·공유가 막혀 있습니다. 실제 앱에서는 이 파일이 메일에 첨부됩니다.</div><div class="hint">${esc(name)} · 사진 ${d.items.length}장 · ${sz}</div>
+  if(window.SH_PREVIEW)return modal(`<h3>엑셀 파일이 만들어졌습니다</h3><div class="demo">테스트 화면에서는 메일·공유가 막혀 있습니다. 실제 앱에서는 이 파일이 메일에 첨부됩니다.</div><div class="hint">${esc(name)} · ${sz}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><a class="btn" href="${f.output('bloburl')}" download="${esc(name)}">내려받기 시도</a><button class="btn dark" data-act="m-close">닫기</button></div>`);
   if(!d._id)await saveRecord(true);
-  const c=cfg(),subj=`[사진대지·엑셀] ${title}`,body=`${title}\n${c.site||c.company||''}\n\n세이프티허브 현장 앱에서 보냄`;
+  const c=cfg(),subj=`[${KIND_NAME[kind]}·엑셀] ${title}`,body=`${title}\n${c.site||c.company||''}\n\n세이프티허브 현장 앱에서 보냄`;
   const run=async()=>{
     if(how==='mail')await sendMail(f,name,subj,body);
     else if(how==='share')await sharePdf(f,name,title);
