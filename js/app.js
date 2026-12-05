@@ -166,6 +166,7 @@ function tbmForm(s){
   <div class="card"><div class="card-h"><h3>${ic('calendar')}회의 정보</h3></div>
    <div class="seg">${[['day','일일 TBM'],['week','주간 회의']].map(([k,n])=>`<button class="${s.mode===k?'on':''}" data-act="tmode" data-v="${k}">${n}</button>`).join('')}</div>
    ${chips(INDS,s.ind,'tind')}
+   ${coField()}
    ${s.mode==='week'?`<label>주차<select data-k="week">${weekOptions(s.week)}</select></label>`
      :`<div class="row2"><label>일자<input type="date" data-k="date" value="${esc(s.date)}"></label><label>시간<input type="time" data-k="time" value="${esc(s.time)}"></label></div>`}
    <label>안전 주제<select data-k="topic" data-re="topic"><option value="${CUSTOM}" ${cu?'selected':''}>직접 작성 (현장 자체 주제)</option>${opts}</select></label>
@@ -245,6 +246,7 @@ function photoForm(s){
   <div class="card"><div class="card-h"><h3>${ic('file-text')}사진대지 정보</h3></div>
    <div class="row2"><label>제목<input data-k="title" value="${esc(s.title)}" placeholder="예: 12월 1주 안전점검"></label><label>작성일<input type="date" data-k="date" value="${esc(s.date)}"></label></div>
    <div class="row2"><label>현장<input data-k="site" value="${esc(s.site)}"></label><label>작성자<input data-k="author" value="${esc(s.author)}"></label></div>
+   ${coField()}
    <label style="margin:0 0 6px">양식</label><div class="seg" style="margin:0 0 10px">${[['list','일반 사진대지'],['pair','조치 전·후']].map(([k,n])=>`<button class="${(s.layout||'list')===k?'on':''}" data-act="ph-layout" data-v="${k}">${n}</button>`).join('')}</div>
    ${s.layout==='pair'?`<div class="hint" style="margin:0">지적한 곳(조치 전)을 먼저 찍고, 조치한 뒤 각 항목의 <b>조치 후</b> 칸에서 찍으면 PDF·엑셀에 나란히 들어갑니다. 한 장에 3건.</div>`
    :`<label style="margin:0 0 6px">한 장에 사진</label><div class="seg" style="margin:0">${[2,4,6].map(n=>`<button class="${+s.per===n?'on':''}" data-act="per" data-v="${n}">${n}장</button>`).join('')}</div>`}</div>
