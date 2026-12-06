@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>
+@font-face{font-family:NKL;font-weight:900;src:url(fonts/noto-sans-kr-latin-900-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F;}
+@font-face{font-family:NKK;font-weight:900;src:url(fonts/noto-sans-kr-korean-900-normal.woff2);}
+@font-face{font-family:NKL;font-weight:700;src:url(fonts/noto-sans-kr-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F;}
+@font-face{font-family:NKK;font-weight:700;src:url(fonts/noto-sans-kr-korean-700-normal.woff2);}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:NKL,NKK,sans-serif;background:#222}
+.p{width:1080px;height:1080px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#0d1524;color:#fff}
+.p::before{content:"";position:absolute;inset:0;background:radial-gradient(700px 500px at 100% 0%,rgba(232,93,63,.3),transparent 60%),radial-gradient(600px 450px at 0% 100%,rgba(70,110,190,.3),transparent 60%)}
+.p>*{position:relative}
+/* A */
+#a .big{font-size:300px;font-weight:900;letter-spacing:-.04em;line-height:1}
+#a .big span{color:#ff8a6b}
+#a .bar{width:200px;height:22px;background:#e85d3f;border-radius:11px;margin-top:40px}
+/* B */
+#b{background:#e85d3f}
+#b::before{display:none}
+#b .stack{display:flex;flex-direction:column;gap:26px}
+#b .c{width:470px;height:300px;border-radius:40px;background:#0d1524;display:flex;align-items:center;padding-left:60px;font-size:150px;font-weight:900}
+#b .c:nth-child(2){margin-left:120px;background:#fff;color:#0d1524}
+/* C */
+#c .ring{width:640px;height:640px;border-radius:50%;border:26px solid #e85d3f;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#c .t{font-size:210px;font-weight:900;line-height:1.05;letter-spacing:-.04em}
+#c .s{font-size:64px;font-weight:700;color:#ff8a6b;margin-top:10px;letter-spacing:.06em}
+</style></head><body>
+<div class="p" id="a"><div class="big">이슈<span>.</span></div><div class="bar"></div></div>
+<div class="p" id="b"><div class="stack"><div class="c">이슈</div><div class="c">한장</div></div></div>
+<div class="p" id="c"><div class="ring"><div class="t">1분</div><div class="s">ISSUE</div></div></div>
+</body></html>
