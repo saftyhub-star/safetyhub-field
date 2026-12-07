@@ -1,4 +1,4 @@
-/* 세이프티허브 현장 앱 - 화면 */
+/* 무료 현장서류 앱 - 화면 */
 'use strict';
 const view=$('#view');
 const S={tab:'home',arch:'all',cam:'board',hzEdit:-1,docs:Object.assign({tbm:null,permit:null,photo:null},store.get('drafts',{}))};
@@ -445,12 +445,12 @@ async function output(how){
     return modal(`<h3>PDF가 준비됐습니다</h3><div class="hint">${esc(title)} · ${pages.length}쪽</div>${how==='mail'?`<div class="hint">다음 화면에서 <b>메일</b>을 고르면 PDF가 첨부된 새 메일이 열립니다.${cfg().email?` 받는 사람에 <b>${esc(cfg().email)}</b>을 넣으세요.`:''}</div>`:''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" data-act="m-close">취소</button><button class="btn primary" data-x="go">${label}</button></div>`,m=>{
       m.querySelector('[data-x=go]').onclick=async()=>{try{
-        if(how==='mail'){const c=cfg();await sendMail(pdf,name,`[${KIND_NAME[kind]}] ${title}`,`${title}\n${c.site||c.company||''}\n\n세이프티허브 현장 앱에서 보냄`)}
+        if(how==='mail'){const c=cfg();await sendMail(pdf,name,`[${KIND_NAME[kind]}] ${title}`,`${title}\n${c.site||c.company||''}\n\n무료 현장서류 앱에서 보냄`)}
         else if(how==='share')await sharePdf(pdf,name,title);
         else{const w=await savePdfToDevice(pdf,name);if(w)toast(`${w}에 저장했습니다`)}
         history.back()}catch(err){toast('보내지 못했습니다: '+(err.message||err))}}})}
   if(how==='mail'){const c=cfg();if(!c.email&&!await ask('내 메일 주소가 등록되지 않았습니다. 받는 사람을 직접 입력할까요?\n(설정에서 등록하면 자동으로 들어갑니다)'))return settings();
-    return sendMail(pdf,name,`[${KIND_NAME[kind]}] ${title}`,`${title}\n${c.site||c.company||''}\n\n세이프티허브 현장 앱에서 보냄`)}
+    return sendMail(pdf,name,`[${KIND_NAME[kind]}] ${title}`,`${title}\n${c.site||c.company||''}\n\n무료 현장서류 앱에서 보냄`)}
   if(how==='share')return sharePdf(pdf,name,title);
   if(how==='device'){const where=await savePdfToDevice(pdf,name);if(where)toast(`${where} 폴더에 저장했습니다`);return}
 }
@@ -479,7 +479,7 @@ async function xlsxSend(how){
   if(window.SH_PREVIEW)return modal(`<h3>엑셀 파일이 만들어졌습니다</h3><div class="demo">테스트 화면에서는 메일·공유가 막혀 있습니다. 실제 앱에서는 이 파일이 메일에 첨부됩니다.</div><div class="hint">${esc(name)} · ${sz}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><a class="btn" href="${f.output('bloburl')}" download="${esc(name)}">내려받기 시도</a><button class="btn dark" data-act="m-close">닫기</button></div>`);
   if(!d._id)await saveRecord(true);
-  const c=cfg(),subj=`[${KIND_NAME[kind]}·엑셀] ${title}`,body=`${title}\n${c.site||c.company||''}\n\n세이프티허브 현장 앱에서 보냄`;
+  const c=cfg(),subj=`[${KIND_NAME[kind]}·엑셀] ${title}`,body=`${title}\n${c.site||c.company||''}\n\n무료 현장서류 앱에서 보냄`;
   const run=async()=>{
     if(how==='mail')await sendMail(f,name,subj,body);
     else if(how==='share')await sharePdf(f,name,title);
@@ -522,7 +522,7 @@ function settings(){
    <button class="btn sm ghost block" data-x="roster" style="margin:-2px 0 12px">${ic('users','s')}작업자 명부 관리 (${roster().length}명)</button>
    <label>업종<select id="c-ind">${INDS.map(i=>`<option ${i===c.ind?'selected':''}>${i}</option>`).join('')}</select></label>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-act="m-close">닫기</button><button class="btn primary" data-x="save">저장</button></div>
-   <div class="hint" style="text-align:center;margin-top:14px">세이프티허브 현장 · saftyhub.kr · <a href="https://saftyhub-star.github.io/safetyhub-field/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div>`);
+   <div class="hint" style="text-align:center;margin-top:14px">무료 현장서류 · saftyhub.kr · <a href="https://saftyhub-star.github.io/safetyhub-field/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div>`);
   m.querySelector('[data-x=roster]').onclick=()=>{history.back();setTimeout(()=>pickRoster(null),80)};
   m.querySelector('[data-x=login]')?.addEventListener('click',()=>{history.back();setTimeout(()=>Member.prompt().then(()=>render()),80)});
   m.querySelector('[data-x=delacc]')?.addEventListener('click',async()=>{

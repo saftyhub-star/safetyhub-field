@@ -28,7 +28,7 @@ const appr=(L)=>{L=L||[['작성'],['검토'],['승인']];return `<table class="a
 let SH_KIND='';
 const head=(sub,title,right='')=>`${typeof formCo==='function'&&formCo(SH_KIND)?`<div class="sh-co">${esc(formCo(SH_KIND))}</div>`:''}<div class="sh-top">${typeof formLogo==='function'&&formLogo()?`<img class="sh-logo" src="${formLogo()}" alt="">`:''}<div class="sh-tt"><small>${esc(sub)}</small><h1>${esc(title)}</h1></div>${right}</div>`;
 const sec=(n,t)=>`<div class="sec"><b>${n}</b>${esc(t)}</div>`;
-const foot=(name,i,n)=>`<div class="foot"><span>${esc(name)} · ${esc(cfg().company||'SAFETY HUB 현장')}</span><span>${i} / ${n}</span></div>`;
+const foot=(name,i,n)=>`<div class="foot"><span>${esc(name)} · ${esc(cfg().company||'무료 현장서류')}</span><span>${i} / ${n}</span></div>`;
 const photoImg=id=>PHOTO[id]?`<img src="${PHOTO[id]}">`:'';
 function signTable(list){return `<table><tr>${list.map(x=>`<th class="c">${esc(x.label)}</th>`).join('')}</tr><tr>${list.map(x=>`<td class="c" style="height:46px">${x.sig?`<img src="${x.sig}" style="height:30px;display:block;margin:0 auto">${esc(x.name||'')}`:`${esc(x.name||'')}<span style="color:#999;margin-left:6px">(서명)</span>`}</td>`).join('')}</tr></table>`}
 

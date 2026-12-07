@@ -12,7 +12,7 @@ function fileObj(blob,mime){
 async function photoXlsx(s){
   const pair=s.layout==='pair';
   const per=pair?6:(+s.per||4),cols=pair||per!==2?2:1,groupsPerPage=pair?3:per/cols;
-  const wb=new ExcelJS.Workbook();wb.creator='세이프티허브 현장 앱';wb.created=new Date();
+  const wb=new ExcelJS.Workbook();wb.creator='무료 현장서류';wb.created=new Date();
   const ws=wb.addWorksheet(pair?'조치 전후':'사진대지',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,
     margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2},horizontalCentered:true},
     headerFooter:{oddFooter:'&C&P / &N'},views:[{showGridLines:false}]});
@@ -87,7 +87,7 @@ async function photoXlsx(s){
 
 /* ---------- TBM·작업허가 엑셀 (6열 표 양식, A4 세로) ---------- */
 function xBook(sheetName,kind){
-  const wb=new ExcelJS.Workbook();wb.creator='세이프티허브 현장 앱';wb.created=new Date();
+  const wb=new ExcelJS.Workbook();wb.creator='무료 현장서류';wb.created=new Date();
   const ws=wb.addWorksheet(sheetName,{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,
     margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2},horizontalCentered:true},headerFooter:{oddFooter:'&C&P / &N'},views:[{showGridLines:false}]});
   const W=[12,18,24,11,24,12];ws.columns=W.map(w=>({width:w}));

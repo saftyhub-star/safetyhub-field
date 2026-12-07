@@ -1,4 +1,4 @@
-/* 세이프티허브 현장 앱 - 공통: 유틸 · 저장소 · 카메라 · PDF · 메일 */
+/* 무료 현장서류 앱 - 공통: 유틸 · 저장소 · 카메라 · PDF · 메일 */
 'use strict';
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
