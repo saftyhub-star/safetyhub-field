@@ -89,6 +89,27 @@ const Member=(()=>{
     tok=await auth.currentUser.getIdToken();tokAt=Date.now();return tok;
   }
   function used(){if(!get())store.set('freeUsed',free()+1)}
+  /* 회원 탈퇴 (구글 플레이 정책: 앱에서 만든 계정은 앱에서 지울 수 있어야 함)
+     saftyhub.kr 과 같은 계정이므로 홈페이지 회원도 함께 탈퇴됨. 순서: 내 채용공고 → 내 회원 문서 → 계정 */
+  async function deleteAccount(){
+    const m=get();if(!m)return false;
+    tok=null;let t=await token();
+    const base=`https://firestore.googleapis.com/v1/projects/${MEMBER_CFG.projectId}/databases/(default)/documents`,H=()=>({'Content-Type':'application/json',Authorization:'Bearer '+t});
+    const q=await fetch(`${base}:runQuery`,{method:'POST',headers:H(),body:JSON.stringify({structuredQuery:{from:[{collectionId:'jobs'}],where:{fieldFilter:{field:{fieldPath:'uid'},op:'EQUAL',value:{stringValue:m.uid}}},limit:200}})});
+    if(q.ok){const l=(await q.json()).filter(x=>x.document);for(const x of l)await fetch(`https://firestore.googleapis.com/v1/${x.document.name}`,{method:'DELETE',headers:H()})}
+    await fetch(`${base}/users/${encodeURIComponent(m.uid)}`,{method:'DELETE',headers:H()}).catch(()=>{});
+    let r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${MEMBER_CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:t})});
+    if(!r.ok){const e=await r.json().catch(()=>({}));const msg=JSON.stringify(e);
+      if(/CREDENTIAL_TOO_OLD|TOKEN_EXPIRED|INVALID_ID_TOKEN/.test(msg)){
+        /* 오래전에 로그인했으면 다시 로그인해야 지울 수 있음 */
+        toast('본인 확인을 위해 한 번 더 로그인해 주세요');const m2=await (isNative?loginNative():loginWeb());store.set('member',m2);tok=null;t=await token();
+        r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${MEMBER_CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:t})});
+        if(!r.ok)throw new Error('계정을 지우지 못했습니다')}
+      else if(!/USER_NOT_FOUND/.test(msg))throw new Error('계정을 지우지 못했습니다')}
+    tok=null;store.set('member',null);store.set('freeUsed',MEMBER_CFG.FREE);
+    try{if(GL)await GL.signOut();else if(webAuth)await webAuth.A.signOut(webAuth.auth)}catch(e){}
+    return true;
+  }
   if(isNative)setTimeout(check,3000);
-  return {get,login,logout,prompt,gate,used,token,free:()=>Math.max(0,MEMBER_CFG.FREE-free())};
+  return {get,login,logout,prompt,gate,used,token,deleteAccount,free:()=>Math.max(0,MEMBER_CFG.FREE-free())};
 })();

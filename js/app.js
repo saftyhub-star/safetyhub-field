@@ -514,7 +514,7 @@ function settings(){
   const c=cfg();
   const me=Member.get();
   const m=modal(`<h3>설정</h3>
-   <div class="notice" style="background:${me?'var(--ok-bg)':'var(--amber0)'};border-color:${me?'#A7F3D0':'#FDE68A'}"><span class="tag" style="${me?'background:var(--ok);color:#fff':''}">${me?'회원':'비회원'}</span><div style="flex:1">${me?`<b>${esc(me.name||me.email)}</b><p>${esc(me.email||'')} · saftyhub.kr 계정</p><button class="btn sm ghost" data-x="logout">로그아웃</button>`
+   <div class="notice" style="background:${me?'var(--ok-bg)':'var(--amber0)'};border-color:${me?'#A7F3D0':'#FDE68A'}"><span class="tag" style="${me?'background:var(--ok);color:#fff':''}">${me?'회원':'비회원'}</span><div style="flex:1">${me?`<b>${esc(me.name||me.email)}</b><p>${esc(me.email||'')} · saftyhub.kr 계정</p><button class="btn sm ghost" data-x="logout">로그아웃</button><button class="btn sm ghost" data-x="delacc" style="color:#b91c1c">회원 탈퇴</button>`
      :`<b>PDF 보내기 무료 ${Member.free()}회 남음</b><p>구글 계정으로 로그인하면 계속 무료로 쓸 수 있습니다.</p><button class="btn sm dark" data-x="login">${ic('users','s')}로그인 / 가입</button>`}</div></div>
    <label>내 메일 주소 <small>'내 메일로 보내기' 받는 사람</small><input type="email" id="c-email" value="${esc(c.email)}" placeholder="example@gmail.com"></label>
    <div class="row2"><label>내 이름<input id="c-name" value="${esc(c.name)}"></label><label>회사<input id="c-company" value="${esc(c.company)}"></label></div>
@@ -522,9 +522,12 @@ function settings(){
    <button class="btn sm ghost block" data-x="roster" style="margin:-2px 0 12px">${ic('users','s')}작업자 명부 관리 (${roster().length}명)</button>
    <label>업종<select id="c-ind">${INDS.map(i=>`<option ${i===c.ind?'selected':''}>${i}</option>`).join('')}</select></label>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-act="m-close">닫기</button><button class="btn primary" data-x="save">저장</button></div>
-   <div class="hint" style="text-align:center;margin-top:14px">세이프티허브 현장 · saftyhub.kr</div>`);
+   <div class="hint" style="text-align:center;margin-top:14px">세이프티허브 현장 · saftyhub.kr · <a href="https://saftyhub-star.github.io/safetyhub-field/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div>`);
   m.querySelector('[data-x=roster]').onclick=()=>{history.back();setTimeout(()=>pickRoster(null),80)};
   m.querySelector('[data-x=login]')?.addEventListener('click',()=>{history.back();setTimeout(()=>Member.prompt().then(()=>render()),80)});
+  m.querySelector('[data-x=delacc]')?.addEventListener('click',async()=>{
+    if(!await ask('회원 탈퇴를 하면 세이프티허브 계정이 완전히 삭제됩니다.\n\n· saftyhub.kr 홈페이지 회원도 함께 탈퇴됩니다 (같은 계정)\n· 내가 올린 채용공고와 홈페이지에 저장한 내 정보가 삭제됩니다\n· 이 폰에 저장된 서류 기록은 그대로 남습니다\n\n탈퇴할까요?','탈퇴하기'))return;
+    try{await busy('탈퇴 처리 중…',()=>Member.deleteAccount());history.back();toast('탈퇴했습니다. 그동안 이용해 주셔서 감사합니다');setTimeout(render,50)}catch(e){toast(e.message||'탈퇴하지 못했습니다')}});
   m.querySelector('[data-x=logout]')?.addEventListener('click',async()=>{if(!await ask('로그아웃할까요?'))return;await Member.logout();history.back();setTimeout(render,50)});
   m.querySelector('[data-x=save]').onclick=()=>{
     const email=$('#c-email').value.trim();if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('메일 주소를 확인하세요');
