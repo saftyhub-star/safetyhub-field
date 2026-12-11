@@ -45,7 +45,22 @@ const Jobs=(()=>{
     if(!r.ok)throw new Error('지우지 못했습니다 ('+r.status+')');
     cache=(cache||[]).filter(x=>x.id!==id);
   }
-  return {list,post,remove,state:()=>state,cached:()=>cache};
+  /* 신고·차단 (Google Play 사용자 제작 콘텐츠 정책): 신고는 Firestore 'jobReports' 에 쌓이고 운영자가 콘솔에서 확인·삭제.
+   * 차단은 이 폰에서 그 작성자의 공고를 안 보이게 함(store 'jobBlock') */
+  const blocked=()=>store.get('jobBlock',{uids:[],ids:[]});
+  const visible=l=>{const b=blocked();return (l||[]).filter(x=>!b.uids.includes(x.uid)&&!b.ids.includes(x.id))};
+  async function report(j,reason){
+    const b=blocked();b.ids=[...new Set([...(b.ids||[]),j.id])].slice(-300);store.set('jobBlock',b);
+    if(window.SH_PREVIEW)return;
+    const me=Member.get();const doc={jobId:j.id,title:String(j.title||'').slice(0,60),author:String(j.uid||''),reason:String(reason||'').slice(0,300),reporter:me?me.uid:'',created:Date.now()};
+    const fields={};for(const k in doc)fields[k]=F(doc[k]);
+    const h=me?await auth().catch(()=>({'Content-Type':'application/json'})):{'Content-Type':'application/json'};
+    const r=await fetch(`${base}/jobReports?key=${MEMBER_CFG.apiKey}`,{method:'POST',headers:h,body:JSON.stringify({fields})});
+    if(!r.ok)throw new Error('신고를 보내지 못했습니다 ('+r.status+'). 이 공고는 내 화면에서 숨겼습니다.');
+  }
+  function block(uid){const b=blocked();b.uids=[...new Set([...(b.uids||[]),uid])].slice(-300);store.set('jobBlock',b)}
+  function unblockAll(){store.set('jobBlock',{uids:[],ids:[]});at=0}
+  return {list:async f=>visible(await list(f)),post,remove,report,block,unblockAll,blockedCount:()=>{const b=blocked();return (b.uids||[]).length+(b.ids||[]).length},state:()=>state,cached:()=>cache&&visible(cache)};
 })();
 
 /* ---------- 화면 ---------- */
@@ -87,8 +102,12 @@ function jobOpen(id){
    <table class="jtab">${row('업체',j.co)}${row('지역·현장',j.region)}${row('모집 직종',j.role)}${row('인원',j.count)}${row('근무 기간',j.period)}${row('급여',j.pay)}${row('연락처',j.phone)}</table>
    ${j.body?`<div class="jbody">${esc(j.body)}</div>`:''}
    <div class="hint">개인 간 연락입니다. 임금·계약 조건은 직접 확인하세요.</div>
+   ${mine?'':`<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn sm ghost" data-x="rep">${ic('flag','s')}신고</button><button class="btn sm ghost" data-x="blk">${ic('ban','s')}이 작성자 차단</button></div>`}
    <div style="display:grid;grid-template-columns:${mine?'1fr 1fr 1fr':'1fr 1.4fr'};gap:8px;margin-top:10px"><button class="btn" data-act="m-close">닫기</button>
     ${mine?`<button class="btn danger" data-x="del">${ic('trash-2','s')}삭제</button>`:''}${tel?`<a class="btn primary" href="tel:${esc(tel)}">${ic('phone','s')}전화하기</a>`:''}</div>`,m=>{
+    const rp=m.querySelector('[data-x=rep]');if(rp)rp.onclick=()=>jobReport(j);
+    const bk=m.querySelector('[data-x=blk]');if(bk)bk.onclick=async()=>{if(!await ask(`${j.by||'이 작성자'} 님의 공고를 이 폰에서 더 이상 보지 않을까요?\n(설정에서 다시 볼 수 있습니다)`,'차단'))return;
+      Jobs.block(j.uid);history.back();toast('차단했습니다. 이 작성자의 공고가 보이지 않습니다');jobsRefresh()};
     const d=m.querySelector('[data-x=del]');if(d)d.onclick=async()=>{if(!await ask('이 공고를 지울까요?','지우기'))return;
       try{await busy('지우는 중…',()=>Jobs.remove(j.id));history.back();toast('공고를 지웠습니다');jobsRefresh()}catch(e){toast(e.message||String(e))}}});
 }
@@ -113,4 +132,19 @@ async function jobNew(){
     if(!d.phone)return toast('연락처를 입력하세요');
     try{await busy('올리는 중…',()=>Jobs.post(d));history.back();toast('채용공고를 올렸습니다');await jobsRefresh(true)}catch(e){toast(e.message||String(e))}
   };
+}
+
+/* 공고 신고: 사유 고르기 → Firestore jobReports + 내 화면에서 숨김 */
+const JOB_REPORT_REASONS=['허위·사기 의심','불법 내용(임금 체불·불법 파견 등)','욕설·차별·혐오 표현','광고·도배','개인정보 노출','기타'];
+function jobReport(j){
+  modal(`<h3>${ic('flag')} 공고 신고</h3><div class="hint" style="margin-top:-4px">${esc(j.title)}</div>
+   <div style="display:grid;gap:4px;margin:10px 0">${JOB_REPORT_REASONS.map((r,i)=>`<label style="display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer"><input type="radio" name="jr" value="${esc(r)}" ${i?'':'checked'} style="width:18px;height:18px;flex:none;margin:0"><span>${esc(r)}</span></label>`).join('')}</div>
+   <label>자세한 내용 (선택)<textarea id="jr-t" rows="2" maxlength="200" placeholder="운영자가 확인할 내용을 적어 주세요"></textarea></label>
+   <div class="hint">신고한 공고는 바로 내 화면에서 숨겨지고, 운영자가 확인해 정책에 맞지 않으면 삭제합니다.</div>
+   <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:10px"><button class="btn" data-act="m-close">취소</button><button class="btn danger" data-x="ok">${ic('flag','s')}신고하기</button></div>`,m=>{
+    m.querySelector('[data-x=ok]').onclick=async()=>{
+      const r=(m.querySelector('input[name=jr]:checked')||{}).value||'기타',t=m.querySelector('#jr-t').value.trim();
+      try{await busy('신고하는 중…',()=>Jobs.report(j,t?r+' — '+t:r));history.go(-2);toast('신고했습니다. 운영자가 확인합니다')}
+      catch(e){history.go(-2);toast(e.message||String(e))}
+      jobsRefresh()}});
 }

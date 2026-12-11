@@ -522,7 +522,9 @@ function settings(){
    <button class="btn sm ghost block" data-x="roster" style="margin:-2px 0 12px">${ic('users','s')}작업자 명부 관리 (${roster().length}명)</button>
    <label>업종<select id="c-ind">${INDS.map(i=>`<option ${i===c.ind?'selected':''}>${i}</option>`).join('')}</select></label>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-act="m-close">닫기</button><button class="btn primary" data-x="save">저장</button></div>
+   ${typeof Jobs!=='undefined'&&Jobs.blockedCount()?`<div class="hint" style="text-align:center;margin-top:10px">채용공고 차단·신고 ${Jobs.blockedCount()}건 <button class="btn sm ghost" data-x="unblk">모두 다시 보기</button></div>`:''}
    <div class="hint" style="text-align:center;margin-top:14px">무료 현장서류 · saftyhub.kr · <a href="https://saftyhub-star.github.io/safetyhub-field/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div>`);
+  m.querySelector('[data-x=unblk]')?.addEventListener('click',()=>{Jobs.unblockAll();history.back();toast('차단한 공고를 다시 보여 줍니다');jobsRefresh&&jobsRefresh(true)});
   m.querySelector('[data-x=roster]').onclick=()=>{history.back();setTimeout(()=>pickRoster(null),80)};
   m.querySelector('[data-x=login]')?.addEventListener('click',()=>{history.back();setTimeout(()=>Member.prompt().then(()=>render()),80)});
   m.querySelector('[data-x=delacc]')?.addEventListener('click',async()=>{
