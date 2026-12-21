@@ -14,7 +14,7 @@ const POS_NAME={tl:'왼쪽 위',tr:'오른쪽 위',bl:'왼쪽 아래',br:'오른
 function boardFromTpl(name){const t=BOARD_TPLS[name];const c=cfg();
   return {tpl:name,title:t.title,theme:'navy',pos:'bl',size:.36,alpha:.9,datefmt:'dot',
     fields:t.fields.map(([k,each,type])=>({k,each:!!each,type:type||'',v:/공사명|점검명/.test(k)?(c.site||''):/업체/.test(k)?(c.company||''):/점검자|확인자/.test(k)?(c.name||''):''}))}}
-const BD={cfg:store.get('board',null)||boardFromTpl('공사용'),set:store.get('boardSet',[]),cur:0,next:store.get('boardNext',{stage:'작업 중',loc:''})};
+const BD={cfg:store.get('board',null)||boardFromTpl('공사용'),set:store.get('boardSet',[]),cur:0,next:store.get('boardNext',{stage:'작업 전',loc:''})};
 const saveBoard=()=>{store.set('board',BD.cfg);store.set('boardSet',BD.set);store.set('boardNext',BD.next)};
 const STAGES=['작업 전','작업 중','작업 후'];
 /* 위치/공종 칸: 사진마다 다른 항목 중 위치 성격인 것 */
@@ -170,7 +170,7 @@ async function boardAct(a,v){
    case 'bd-fadd':b.fields.push({k:'항목',each:false,type:'',v:''});break;
    case 'bd-prevval':{const p=BD.set[BD.cur-1];if(p&&it)it.vals={...p.vals};break}
    case 'bd-del':if(!await ask('이 사진을 보드판 목록에서 뺄까요?'))return;BD.set.splice(BD.cur,1);break;
-   case 'bd-clear':if(!await ask('보드판 사진 목록을 모두 비울까요?\n(이미 저장하거나 보낸 사진은 남아 있습니다)'))return;BD.set=[];BD.cur=0;break;
+   case 'bd-clear':if(!await ask('보드판 사진 목록을 모두 비울까요?\n(이미 저장하거나 보낸 사진은 남아 있습니다)'))return;BD.set=[];BD.cur=0;BD.next.stage='작업 전';break;
    case 'bd-save':return boardExport('save');
    case 'bd-mail':return boardExport('share');
    case 'bd-sheet':return boardExport('sheet');
