@@ -26,8 +26,7 @@ async function todayStat(){
 function chrome(st){
   const c=cfg(),sites=sitesOf(c);
   const badge=!st.tbm?['TBM 미작성','']:st.signed<st.ppl?[`TBM 서명 ${st.signed}/${st.ppl}`,'']:st.live?[`작업허가 진행 ${st.live}건`,'']:['오늘 점검 완료','ok'];
-  $('#top').innerHTML=`<div class="top-row"><span class="date"><i class="live"></i>${topDate()}</span>${Member.get()?`<span class="who">${ic('users','s')}${esc((Member.get().name||'').split(' ')[0]||'회원')}</span>`:''}<span class="top-badge ${badge[1]}">${ic(badge[1]?'shield-check':'shield-alert','s')}${badge[0]}</span><button class="icon" data-act="settings" aria-label="설정">${ic('settings')}</button></div>
-   <div class="site-sel"><span class="sbx">${ic('building-2')}</span><select id="site-pick" aria-label="현장 선택">${sites.length?'':'<option value="" selected disabled>현장을 등록하세요</option>'}<option value="__add">+ 현장 등록 (현장명 · 업체명 · 작성자)</option>${sites.map(x=>`<option value="${esc(x)}" ${x===c.site?'selected':''}>${esc([x,(c.siteCo||{})[x],(c.siteBy||{})[x]].filter(Boolean).join(' · '))}</option>`).join('')}</select>${ic('chevrons-up-down','r')}</div>`;
+  $('#top').innerHTML=`<div class="site-row"><div class="site-sel"><span class="sbx">${ic('building-2')}</span><select id="site-pick" aria-label="현장 선택">${sites.length?'':'<option value="" selected disabled>현장을 등록하세요</option>'}<option value="__add">+ 현장 등록 (현장명 · 업체명 · 작성자)</option>${sites.map(x=>`<option value="${esc(x)}" ${x===c.site?'selected':''}>${esc([x,(c.siteCo||{})[x],(c.siteBy||{})[x]].filter(Boolean).join(' · '))}</option>`).join('')}</select>${ic('chevrons-up-down','r')}</div><button class="icon" data-act="settings" aria-label="설정">${ic('settings')}</button></div><div class="top-row"><span class="date"><i class="live"></i>${topDate()}</span>${Member.get()?`<span class="who">${ic('users','s')}${esc((Member.get().name||'').split(' ')[0]||'회원')}</span>`:''}<span class="top-badge ${badge[1]}">${ic(badge[1]?'shield-check':'shield-alert','s')}${badge[0]}</span></div>`;
   const cur=S.tab,nPh=S.docs.photo.items.length;
   $('#bnav').innerHTML=NAV.map(([k,i,n])=>`<button data-act="tab" data-v="${k}" class="${k===cur?'on':''}">${ic(i)}<span>${n}</span>${k==='tbm'&&!st.tbm?'<span class="dot"></span>':''}${k==='photo'&&nPh?`<span class="cnt">${nPh}</span>`:''}${k==='board'&&BD.set.length?`<span class="cnt">${BD.set.length}</span>`:''}</button>`).join('');
 }
@@ -86,7 +85,7 @@ const permitWait=d=>['req','chk','ok'].some(k=>!(d.psig||{})[k]);
 function timeline(recs,limit){
   recs=recs.slice().sort((a,b)=>b.updated-a.updated).slice(0,limit);
   if(!recs.length)return '<div class="card"><div class="empty">저장된 기록이 없습니다.<br><small>작성한 서식은 여기에 시간순으로 쌓입니다.</small></div></div>';
-  return `<div class="card"><div class="card-h"><h3 class="plain">현장 타임라인</h3><span class="eyebrow mute">RECENT</span></div><div class="tl">${recs.map(r=>{const d=r.data;let st,cls;
+  return `<div class="card"><div class="card-h"><h3 class="plain">현장 타임라인</h3></div><div class="tl">${recs.map(r=>{const d=r.data;let st,cls;
     if(r.kind==='tbm'){const n=lines(d.people).length,k=Object.keys(d.sigs||{}).length;[st,cls]=n&&k>=n?['서명 완료','ok']:[`서명 ${k}/${n}`,'amber']}
     else if(r.kind==='permit'){[st,cls]=d.status==='종료'?['작업 종료','ok']:permitWait(d)?['결재 대기','amber']:[d.status,'blue']}
     else [st,cls]=[`${(d.items||[]).length}매`,''];
@@ -98,18 +97,18 @@ function homeView(st){
   const c=cfg(),pct=st.tbm&&st.ppl?Math.round(st.signed/st.ppl*100):0;
   const wait=st.recs.filter(r=>r.kind==='permit'&&r.data.date===today()&&permitWait(r.data)).length;
   const brief=`<div class="card brief">
-    <div class="card-h"><div><span class="eyebrow">TODAY OVERVIEW</span><h2>금일 현장 안전 브리핑</h2></div><span class="pill ok dotp">서류 ${st.recs.filter(r=>r.date===today()).length}건</span></div>
+    <div class="card-h"><div><h2>금일 현장 안전 브리핑</h2></div><span class="pill ok dotp">서류 ${st.recs.filter(r=>r.date===today()).length}건</span></div>
     <div class="stat3">
-     <button class="stat" data-act="tab" data-v="tbm"><span class="l">TBM 교육${ic('arrow-up-right','s')}</span>${st.tbm?`<span class="v mono">${pct}<small>%</small></span><span class="bar"><i style="width:${pct}%"></i></span><span class="s">${st.signed}/${st.ppl}명 서명</span>`:`<span class="v mono" style="color:var(--md)">--</span><span class="bar"><i style="width:0"></i></span><span class="s warn">미작성</span>`}</button>
-     <button class="stat" data-act="tab" data-v="permit"><span class="l">작업허가${ic('arrow-up-right','s')}</span><span class="v mono">${n2(st.permits)}<small>건</small></span>${wait?`<span class="pill amber xs">결재 ${wait}건 대기</span>`:`<span class="s">${st.permits?`진행 ${st.live} · 종료 ${st.permits-st.live}`:'오늘 없음'}</span>`}</button>
-     <button class="stat" data-act="tab" data-v="photo"><span class="l">사진대지${ic('arrow-up-right','s')}</span><span class="v mono">${n2(st.photos)}<small>매</small></span><span class="s">보드 자동합성</span></button>
+     <button class="stat" data-act="tab" data-v="tbm"><span class="l">TBM 교육${ic('arrow-up-right','s')}</span>${st.tbm?`<span class="v mono">${pct}<small>%</small></span><span class="bar"><i style="width:${pct}%"></i></span><span class="s">${st.signed}/${st.ppl}명 서명</span>`:`<span class="v mono" >–</span><span class="bar"><i style="width:0"></i></span><span class="s warn">미작성</span>`}</button>
+     <button class="stat" data-act="tab" data-v="permit"><span class="l">작업허가${ic('arrow-up-right','s')}</span><span class="v mono">${st.permits}<small>건</small></span>${wait?`<span class="pill amber xs">결재 ${wait}건 대기</span>`:`<span class="s">${st.permits?`진행 ${st.live} · 종료 ${st.permits-st.live}`:'오늘 없음'}</span>`}</button>
+     <button class="stat" data-act="tab" data-v="photo"><span class="l">사진대지${ic('arrow-up-right','s')}</span><span class="v mono">${st.photos}<small>매</small></span><span class="s">보드 자동합성</span></button>
     </div></div>`;
   return `${jobsCard()}
-   <div class="sec-t eyebrow-t">QUICK FIELD ACTIONS <small>터치 즉시 실행</small></div>
-   <button class="cta" data-act="quick-board"><span class="bx">${ic('camera','l')}</span><span><b>보드판 현장 카메라 <em>AUTO</em></b><span>현장명·공종·일시 보드 실시간 합성 촬영</span></span><span class="go">${ic('chevron-right')}</span></button>
+   <div class="sec-t">빠른 실행</div>
+   <button class="cta" data-act="quick-board"><span class="bx">${ic('camera','l')}</span><span><b>보드판 현장 카메라</b><span>현장명·날짜가 사진에 자동으로</span></span><span class="go">${ic('chevron-right')}</span></button>
    <div class="duo">
-    <button class="qbtn" data-act="tab" data-v="tbm"><span class="bx dark">${ic('pen-line')}</span><span><b>TBM 전자서명</b><span>위험예지 · 자필서명</span></span></button>
-    <button class="qbtn" data-act="tab" data-v="permit"><span class="bx amber">${ic('file-text')}</span><span><b>작업허가(PTW)</b><span>화기·밀폐 전자결재</span></span></button>
+    <button class="qbtn" data-act="tab" data-v="tbm"><span class="bx dark">${ic('pen-line')}</span><span><b>TBM 전자서명</b><span>회의록과 서명</span></span></button>
+    <button class="qbtn" data-act="tab" data-v="permit"><span class="bx amber">${ic('file-text')}</span><span><b>작업허가</b><span>신청부터 결재</span></span></button>
    </div>
    <div class="brief-wrap">${brief}</div>
    ${Promo.slot('app-home')}
@@ -160,7 +159,7 @@ function tbmForm(s){
   const st1=!!(s.leader&&(s.site||s.place)),st2=s.rows.length>0&&okN===s.rows.length,st3=people.length>0&&signed===people.length;
   const tot=s.rows.length+people.length+1,pct=Math.round(((st1?1:0)+okN+signed)/Math.max(1,tot)*100);
   const step=!st1?1:!st2?2:3;
-  return `<div class="card prog"><div class="card-h"><span class="eyebrow">STEP 0${step} / 03 · ${['회의 정보','위험요인 공유','참석자 서명'][step-1]}</span><b class="mono">${pct}% 완료</b></div>
+  return `<div class="card prog"><div class="card-h"><span class="eyebrow">3단계 중 ${step}단계 · ${['회의 정보','위험요인 공유','참석자 서명'][step-1]}</span><b class="mono">${pct}% 완료</b></div>
    <h2>작업 전 안전점검회의 (TBM)</h2><p class="hint" style="margin:2px 0 12px">${esc(t.title)} · 일지 #${no}</p>
    <div class="steps">${[st1,st2,st3].map((ok,i)=>`<i class="${ok?'done':i+1===step?'now':''}"></i>`).join('')}</div></div>
   <div class="card"><div class="card-h"><h3>${ic('calendar')}회의 정보</h3></div>
@@ -204,7 +203,7 @@ function permitForm(s){
   const sgn=(key,role,name)=>P[key]?`<button class="scard done" data-act="psign" data-v="${key}"><span><b>${esc(name||'')}</b><span>${role} · ${ic('check-circle-2','s')} 서명</span></span><span class="sig"><img src="${P[key]}" alt=""></span></button>`
     :`<button class="scard" data-act="psign" data-v="${key}"><span><b>${esc(name||'(이름 입력)')}</b><span>${role}</span></span><span class="need">서명하기</span></button>`;
   const wait=permitWait(s),badge=s.status==='종료'?'작업종료':wait?'결재대기':s.status==='작업 중'?'작업중':'승인완료';
-  return `<div class="pass"><div class="pass-h"><div><span class="eyebrow">PERMIT TO WORK PASS</span><h2>${esc(k.title)}</h2></div><span class="pass-b ${wait&&s.status!=='종료'?'':'ok'}">${badge}</span></div>
+  return `<div class="pass"><div class="pass-h"><div><h2>${esc(k.title)}</h2></div><span class="pass-b ${wait&&s.status!=='종료'?'':'ok'}">${badge}</span></div>
    <div class="pass-g"><div><small>허가서 번호</small><b class="mono">PTW-${(s.date||today()).replace(/-/g,'')}</b></div><div><small>허가 유효시간</small><b class="mono gold">${esc(s.from||'--:--')} ~ ${esc(s.to||'--:--')}</b></div>
    <div class="wide"><small>작업 구역</small><b>${esc(s.place||'작업 장소를 입력하세요')}</b></div></div></div>
   <div class="card"><span class="lbl">위험작업 분류</span>
